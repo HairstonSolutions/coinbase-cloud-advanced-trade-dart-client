@@ -17,6 +17,8 @@ import 'package:http/http.dart' as http;
 /// This function makes a GET request to the /products endpoint of the Coinbase
 /// Advanced Trade API.
 ///
+/// See also: https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/products/list-products (VOL-127 / VOL-205 integration)
+///
 /// [offset] - An optional offset for pagination.
 /// [productType] - An optional product type to filter by.
 /// [contractExpiryType] - An optional contract expiry type to filter by.
