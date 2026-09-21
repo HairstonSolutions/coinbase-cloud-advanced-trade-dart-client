@@ -36,3 +36,7 @@ export 'src/models/ticker.dart';
 export 'src/models/trade.dart';
 export 'src/models/transaction_summary.dart';
 export 'src/models/volume_breakdown.dart';
+export 'src/models/products/contract_expiry_type.dart';
+export 'src/models/products/expiring_contract_status.dart';
+export 'src/models/products/products_sort_order.dart';
+export 'src/models/products/futures_underlying_type.dart';

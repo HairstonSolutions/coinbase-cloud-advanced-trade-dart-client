@@ -37,6 +37,73 @@ void main() {
       expect(products[0]?.productId, "BTC-USD");
     });
 
+    test('Get a list of products with pagination', () async {
+      final String mockResponsePage1 = await getJsonFromFile(
+          'rest/products/get_products_authorized_page_1.json');
+      final String mockResponsePage2 = await getJsonFromFile(
+          'rest/products/get_products_authorized_page_2.json');
+
+      int requestCount = 0;
+      when(mockClient.get(any, headers: anyNamed('headers')))
+          .thenAnswer((invocation) async {
+        requestCount++;
+        final uri = invocation.positionalArguments[0] as Uri;
+        if (requestCount == 1) {
+          expect(uri.queryParameters['limit'], '1');
+          return http.Response(mockResponsePage1, 200);
+        } else {
+          expect(uri.queryParameters['cursor'], 'next_cursor_page_1');
+          return http.Response(mockResponsePage2, 200);
+        }
+      });
+
+      List<Product?> products = await getProductsAuthorized(
+          limit: 1, client: mockClient, credential: constants.credentials);
+
+      expect(products, isNotNull);
+      expect(products.length, 2);
+      expect(products[0]?.productId, "BTC-USD");
+      expect(products[1]?.productId, "ETH-USD");
+      expect(requestCount, 2);
+    });
+
+    test('Get a list of products with filters', () async {
+      final String mockResponse =
+          await getJsonFromFile('rest/products/get_products_authorized.json');
+
+      when(mockClient.get(any, headers: anyNamed('headers')))
+          .thenAnswer((invocation) async {
+        final uri = invocation.positionalArguments[0] as Uri;
+        expect(uri.queryParameters['product_type'], 'SPOT');
+        expect(uri.queryParameters['contract_expiry_type'], 'EXPIRING');
+        expect(uri.queryParameters['expiring_contract_status'],
+            'STATUS_UNEXPIRED');
+        expect(uri.queryParametersAll['product_ids'], ['BTC-USD', 'ETH-USD']);
+        expect(uri.queryParameters['get_tradability_status'], 'true');
+        expect(uri.queryParameters['get_all_products'], 'false');
+        expect(uri.queryParameters['products_sort_order'],
+            'PRODUCTS_SORT_ORDER_VOLUME_24H_DESCENDING');
+        expect(uri.queryParameters['futures_underlying_type'],
+            'FUTURES_UNDERLYING_TYPE_SPOT');
+        expect(uri.queryParameters['user_country_code'], 'US');
+        expect(uri.queryParameters['expired'], 'true');
+        return http.Response(mockResponse, 200);
+      });
+
+      await getProductsPageAuthorized(
+          productType: 'SPOT',
+          contractExpiryType: 'EXPIRING',
+          expiringContractStatus: 'STATUS_UNEXPIRED',
+          productIds: ['BTC-USD', 'ETH-USD'],
+          getTradabilityStatus: true,
+          getAllProducts: false,
+          productsSortOrder: 'PRODUCTS_SORT_ORDER_VOLUME_24H_DESCENDING',
+          futuresUnderlyingType: 'FUTURES_UNDERLYING_TYPE_SPOT',
+          userCountryCode: 'US',
+          expired: true,
+          client: mockClient,
+          credential: constants.credentials);
+    });
     test('Get a single product by ID', () async {
       final String mockResponse =
           await getJsonFromFile('rest/products/get_product_authorized.json');

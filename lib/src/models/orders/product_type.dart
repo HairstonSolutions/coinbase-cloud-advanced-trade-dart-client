@@ -4,7 +4,19 @@ enum ProductType {
   unknownProductType('UNKNOWN_PRODUCT_TYPE'),
 
   /// A spot product.
-  spot('SPOT');
+  spot('SPOT'),
+
+  /// A future product.
+  future('FUTURE'),
+
+  /// An equity product.
+  equity('EQUITY'),
+
+  /// An option group.
+  optionGroup('OPTION_GROUP'),
+
+  /// A future group.
+  futureGroup('FUTURE_GROUP');
 
   const ProductType(this.value);
 
