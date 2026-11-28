@@ -92,6 +92,15 @@ class Order {
   /// The cancel message.
   final String? cancelMessage;
 
+  /// The ID of the parent order of an attached order.
+  final String? originatingOrderId;
+
+  /// The ID of the attached order of a parent order.
+  final String? attachedOrderId;
+
+  /// The configuration of an attached order (e.g. TP/SL bracket).
+  final OrderConfiguration? attachedOrderConfiguration;
+
   /// Order constructor
   Order(
       this.orderId,
@@ -120,7 +129,10 @@ class Order {
       this.settled,
       this.productType,
       this.rejectMessage,
-      this.cancelMessage);
+      this.cancelMessage,
+      [this.originatingOrderId,
+      this.attachedOrderId,
+      this.attachedOrderConfiguration]);
 
   /// Creates an Order from a JSON object.
   Order.fromJson(Map<String, dynamic> json)
@@ -150,7 +162,16 @@ class Order {
         settled = json['settled'],
         productType = ProductType.fromCB(json['productType']),
         rejectMessage = json['rejectMessage'],
-        cancelMessage = json['cancelMessage'];
+        cancelMessage = json['cancelMessage'],
+        originatingOrderId = json['originatingOrderId'],
+        attachedOrderId = json['attachedOrderId'],
+        attachedOrderConfiguration = json['attachedOrderConfiguration']
+                is OrderConfiguration
+            ? json['attachedOrderConfiguration'] as OrderConfiguration
+            : (json['attachedOrderConfiguration'] is Map<String, dynamic>
+                ? OrderConfiguration.fromJson(
+                    json['attachedOrderConfiguration'] as Map<String, dynamic>)
+                : null);
 
   /// Converts an Order to a JSON object.
   Map<String, dynamic> toJson() => {
@@ -180,7 +201,12 @@ class Order {
         'settled': settled,
         'productType': productType?.toCB(),
         'rejectMessage': rejectMessage,
-        'cancelMessage': cancelMessage
+        'cancelMessage': cancelMessage,
+        if (originatingOrderId != null)
+          'originatingOrderId': originatingOrderId,
+        if (attachedOrderId != null) 'attachedOrderId': attachedOrderId,
+        if (attachedOrderConfiguration != null)
+          'attachedOrderConfiguration': attachedOrderConfiguration,
       };
 
   /// Creates an Order from a Coinbase JSON object.
@@ -212,7 +238,14 @@ class Order {
         settled = json['settled'],
         productType = ProductType.fromCB(json['product_type']),
         rejectMessage = json['reject_message'],
-        cancelMessage = json['cancel_message'];
+        cancelMessage = json['cancel_message'],
+        originatingOrderId = json['originating_order_id'],
+        attachedOrderId = json['attached_order_id'],
+        attachedOrderConfiguration = json['attached_order_configuration'] !=
+                null
+            ? OrderConfiguration.fromCBJson(
+                json['attached_order_configuration'] as Map<String, dynamic>)
+            : null;
 
   /// Converts an Order to a Coinbase JSON object.
   Map<String, dynamic> toCBJson() => {
@@ -242,7 +275,12 @@ class Order {
         'settled': settled,
         'product_type': productType?.toCB(),
         'reject_message': rejectMessage,
-        'cancel_message': cancelMessage
+        'cancel_message': cancelMessage,
+        if (originatingOrderId != null)
+          'originating_order_id': originatingOrderId,
+        if (attachedOrderId != null) 'attached_order_id': attachedOrderId,
+        if (attachedOrderConfiguration != null)
+          'attached_order_configuration': attachedOrderConfiguration!.toCBMap(),
       };
 
   @override
@@ -261,7 +299,10 @@ class Order {
         'triggerStatus=$triggerStatus, orderType=$orderType,'
         'rejectReason=$rejectReason, settled=$settled, '
         'productType=$productType, rejectMessage=$rejectMessage, '
-        'cancelMessage=$cancelMessage'
+        'cancelMessage=$cancelMessage, '
+        'originatingOrderId=$originatingOrderId, '
+        'attachedOrderId=$attachedOrderId, '
+        'attachedOrderConfiguration=$attachedOrderConfiguration'
         '}';
     return all;
   }
