@@ -63,10 +63,20 @@ dart test --reporter=expanded
 ```
 
 - **Update `CHANGELOG.md` under the `# latest` heading** at the top of the file — every PR that changes behaviour,
-  the public API, dependencies or CI. Add `# latest` if a release has just consumed it. Write the entry for a package
-  user: what changed and why, the issue it fixes (`Fixes [#N](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/N)`),
-  and a **Breaking:** note with a before/after snippet when callers must change code. At release, `# latest` is
+  the public API, dependencies or CI. Add `# latest` if a release has just consumed it. At release, `# latest` is
   renamed to the version number.
+- **Keep entries very short.** One bullet per user-visible change, one line, two at most. Name the API and say what
+  changed, then link the issue — nothing else. The why, the history and the investigation belong in the PR
+  description, not the changelog.
+
+  ```markdown
+  - Add `createTriggerBracketOrderGTC` for take profit / stop loss orders ([#130](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/130))
+  - `getOrder` returns `null` on a 404 instead of throwing ([#110](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/110))
+  - **Breaking:** order prices and sizes are `Decimal`, not `String` ([#111](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/111))
+  ```
+
+  Prefix breaking changes with **Breaking:**. Only when callers must rewrite code, add one short before/after snippet
+  per release, not per bullet.
 - Keep the diff focused on one change, with a short summary in the PR description.
 - If requirements are unclear, ask, or open a draft PR that states the open questions.
 
