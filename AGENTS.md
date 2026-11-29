@@ -66,13 +66,18 @@ dart test --reporter=expanded
   the public API, dependencies or CI. Add `# latest` if a release has just consumed it. At release, `# latest` is
   renamed to the version number.
 - **Keep entries very short.** One bullet per user-visible change, one line, two at most. Name the API and say what
-  changed, then link the issue — nothing else. The why, the history and the investigation belong in the PR
-  description, not the changelog.
+  changed, then link the issue — nothing else. When a single issue includes multiple user-visible changes, use one
+  top-level summary bullet with the issue link once and nest each change underneath it as a sub-bullet without
+  repeating the link. The why, the history and the investigation belong in the PR description, not the changelog.
 
   ```markdown
   - Add `createTriggerBracketOrderGTC` for take profit / stop loss orders ([#130](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/130))
   - `getOrder` returns `null` on a 404 instead of throwing ([#110](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/110))
   - **Breaking:** order prices and sizes are `Decimal`, not `String` ([#111](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/111))
+  - Equity (stock) order metadata and example ([#134](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/134))
+    - Add `EquityOrderMetadata` and `DisplayedOrderConfig`, and optional `equityOrderMetadata` on `createMarketOrder`, `createLimitOrder`, and `previewOrder`
+    - Add `displayedOrderConfig` and `equityTradingSession` fields to `Order`
+    - Add equity (stock) order example (`example/equity_order_example.dart`)
   ```
 
   Prefix breaking changes with **Breaking:**. Only when callers must rewrite code, add one short before/after snippet

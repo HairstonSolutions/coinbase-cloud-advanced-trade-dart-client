@@ -1,8 +1,9 @@
 # latest
 
-- Add `EquityOrderMetadata` and `DisplayedOrderConfig`, and optional `equityOrderMetadata` on `createMarketOrder`, `createLimitOrder`, and `previewOrder` ([#134](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/134))
-- Add `displayedOrderConfig` and `equityTradingSession` fields to `Order` ([#134](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/134))
-- Add equity (stock) order example (`example/equity_order_example.dart`) ([#134](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/134))
+- Equity (stock) order metadata and example ([#134](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/134))
+  - Add `EquityOrderMetadata` and `DisplayedOrderConfig`, and optional `equityOrderMetadata` on `createMarketOrder`, `createLimitOrder`, and `previewOrder`
+  - Add `displayedOrderConfig` and `equityTradingSession` fields to `Order`
+  - Add equity (stock) order example (`example/equity_order_example.dart`)
 - Add `Product.equityProductDetails` (`EquityProductDetails`, `EquityTradingDayInfo`, `EquityTradingSessionWindow`, `TradingDayData`, `EquityTradingFlags`, and equity enums) ([#132](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/132))
 - **Breaking:** `orderStatus` on `getOrders` / `getOrdersPage` takes `List<OrderStatus>`, not `List<String>` ([#136](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/136))
 - **Breaking:** Add `queued`, `cancelQueued`, `editQueued`, and `isActive` to `OrderStatus`; exhaustive `switch` statements/expressions must handle the new values ([#126](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/126))
