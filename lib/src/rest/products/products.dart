@@ -4,77 +4,93 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/candle.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/coinbase_http_options.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/credential.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/error.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/product_type.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/page.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/product.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/product_book.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/contract_expiry_type.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/expiring_contract_status.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/futures_underlying_type.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/products_sort_order.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/rest/products/list_products.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/services/network.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/services/pagination.dart';
 import 'package:http/http.dart' as http;
 
-/// Gets a list of products.
+/// Gets a single page of products.
 ///
 /// GET /v3/brokerage/products
 /// https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/products/list-products
 ///
 /// This function makes a GET request to the /products endpoint of the Coinbase
-/// Advanced Trade API.
+/// Advanced Trade API and returns one page of results. Pass [Page.nextCursor]
+/// back as [cursor] to request the next page, or use [getProductsAuthorized]
+/// to follow every page.
 ///
-/// [limit] - A limit on the number of products to be returned.
-/// [offset] - An optional offset for pagination.
-/// [productType] - An optional product type to filter by.
-/// [productIds] - A list of trading pairs to filter by.
-/// [contractExpiryType] - An optional contract expiry type to filter by.
-/// [expiringContractStatus] - An optional expiring contract status to filter by.
-/// [getTradabilityStatus] - Whether to get tradability status.
-/// [getAllProducts] - Whether to get all products.
-/// [productsSortOrder] - Sort order.
-/// [cursor] - Cursor for pagination.
-/// [futuresUnderlyingType] - Filter by futures underlying type.
-/// [userCountryCode] - User's country code.
-/// [expired] - Return recently expired instruments.
+/// [limit] - The number of products to return.
+/// [offset] - The number of products to skip before returning.
+/// [productType] - The product type to filter by. Coinbase returns only
+/// [ProductType.spot] products when this is omitted.
+/// [productIds] - The trading pairs to filter by (e.g. 'BTC-USD'). Sent as a
+/// repeated `product_ids` query parameter.
+/// [contractExpiryType] - The contract expiry type to filter by. Only
+/// applicable when [productType] is [ProductType.future].
+/// [expiringContractStatus] - The expiring contract status to filter by.
+/// Coinbase defaults to [ExpiringContractStatus.unexpired].
+/// [getTradabilityStatus] - Whether to populate [Product.viewOnly] with the
+/// product's tradability status. Only enabled for SPOT products.
+/// [getAllProducts] - If true, return products of every product type,
+/// including expired futures contracts.
+/// [productsSortOrder] - The order to return products in. Coinbase defaults
+/// to 24h volume descending.
+/// [cursor] - The cursor of the page to return, from a previous
+/// [Page.nextCursor].
+/// [futuresUnderlyingType] - The futures underlying type to filter by. Only
+/// applicable when [productType] is [ProductType.future].
+/// [userCountryCode] - The user's country code, used for differentiated
+/// product display names.
+/// [expired] - If true, return recently expired instruments instead of active
+/// ones. Only applicable to the DERIBIT venue.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
 /// [isSandbox] - Whether to use the sandbox environment.
 ///
 /// Returns a [Page] of [Product] objects.
+///
+/// Throws a [CoinbaseException] for any non-200 response.
 Future<Page<Product>> getProductsPageAuthorized(
     {int? limit,
     int? offset,
-    String? productType,
+    ProductType? productType,
     List<String>? productIds,
-    String? contractExpiryType,
-    String? expiringContractStatus,
+    ContractExpiryType? contractExpiryType,
+    ExpiringContractStatus? expiringContractStatus,
     bool? getTradabilityStatus,
     bool? getAllProducts,
-    String? productsSortOrder,
+    ProductsSortOrder? productsSortOrder,
     String? cursor,
-    String? futuresUnderlyingType,
+    FuturesUnderlyingType? futuresUnderlyingType,
     String? userCountryCode,
     bool? expired,
     http.Client? client,
     CoinbaseHttpOptions? options,
     required Credential credential,
     bool isSandbox = false}) async {
-  List<Product> products = [];
-  Map<String, dynamic> queryParameters = {
-    if (limit != null) 'limit': '$limit',
-    if (offset != null) 'offset': '$offset',
-    if (productType != null) 'product_type': productType,
-    if (productIds != null && productIds.isNotEmpty) 'product_ids': productIds,
-    if (contractExpiryType != null) 'contract_expiry_type': contractExpiryType,
-    if (expiringContractStatus != null)
-      'expiring_contract_status': expiringContractStatus,
-    if (getTradabilityStatus != null)
-      'get_tradability_status': '$getTradabilityStatus',
-    if (getAllProducts != null) 'get_all_products': '$getAllProducts',
-    if (productsSortOrder != null) 'products_sort_order': productsSortOrder,
-    if (cursor != null) 'cursor': cursor,
-    if (futuresUnderlyingType != null)
-      'futures_underlying_type': futuresUnderlyingType,
-    if (userCountryCode != null) 'user_country_code': userCountryCode,
-    if (expired != null) 'expired': '$expired',
-  };
+  Map<String, dynamic> queryParameters = listProductsQueryParameters(
+      limit: limit,
+      offset: offset,
+      productType: productType,
+      productIds: productIds,
+      contractExpiryType: contractExpiryType,
+      expiringContractStatus: expiringContractStatus,
+      getTradabilityStatus: getTradabilityStatus,
+      getAllProducts: getAllProducts,
+      productsSortOrder: productsSortOrder,
+      cursor: cursor,
+      futuresUnderlyingType: futuresUnderlyingType,
+      userCountryCode: userCountryCode,
+      expired: expired);
 
   http.Response response = await getAuthorized('/products',
       queryParameters: queryParameters,
@@ -84,77 +100,40 @@ Future<Page<Product>> getProductsPageAuthorized(
       isSandbox: isSandbox);
 
   if (response.statusCode == 200) {
-    String data = response.body;
-    var jsonResponse = jsonDecode(data);
-    var jsonProducts = jsonResponse['products'];
-
-    // Attempt to read next_cursor and has_next from the pagination block if present,
-    // otherwise fallback to how they are passed in some Coinbase endpoints.
-    String? jsonCursor;
-    bool hasNext = false;
-
-    if (jsonResponse['pagination'] != null) {
-      jsonCursor = jsonResponse['pagination']['next_cursor'];
-      hasNext = jsonResponse['pagination']['has_next'] ?? false;
-    } else {
-      jsonCursor = jsonResponse['cursor'];
-      hasNext = jsonResponse['has_next'] ?? false;
-    }
-
-    for (var jsonObject in jsonProducts) {
-      products.add(Product.fromCBJson(jsonObject));
-    }
-
-    return Page<Product>(
-      items: products,
-      nextCursor: jsonCursor,
-      hasNext: hasNext,
-    );
+    return parseProductsPage(response.body);
   } else {
     throw CoinbaseException(
         'Failed to get products', response.statusCode, response.body);
   }
 }
 
-/// Gets a list of products.
+/// Gets a list of products, following every page.
 ///
 /// GET /v3/brokerage/products
 /// https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/products/list-products
 ///
-/// This function makes a GET request to the /products endpoint of the Coinbase
-/// Advanced Trade API. It follows paginated responses and returns all items.
+/// This function calls [getProductsPageAuthorized] until the response reports
+/// no further pages, and returns the products from every page. [limit] is the
+/// page size. Pagination stops when `has_next` is false, the next cursor is
+/// empty, or the next cursor repeats the current one.
 ///
-/// [limit] - A limit on the number of products to be returned per page.
-/// [offset] - An optional offset for pagination.
-/// [productType] - An optional product type to filter by.
-/// [productIds] - A list of trading pairs to filter by.
-/// [contractExpiryType] - An optional contract expiry type to filter by.
-/// [expiringContractStatus] - An optional expiring contract status to filter by.
-/// [getTradabilityStatus] - Whether to get tradability status.
-/// [getAllProducts] - Whether to get all products.
-/// [productsSortOrder] - Sort order.
-/// [cursor] - Cursor for pagination.
-/// [futuresUnderlyingType] - Filter by futures underlying type.
-/// [userCountryCode] - User's country code.
-/// [expired] - Return recently expired instruments.
-/// [credential] - The user's API credentials.
-/// [options] - Optional HTTP options such as a custom base URL, timeout,
-/// and http client.
-/// [isSandbox] - Whether to use the sandbox environment.
+/// See [getProductsPageAuthorized] for a description of each filter.
 ///
 /// Returns a list of [Product] objects.
+///
+/// Throws a [CoinbaseException] for any non-200 response.
 Future<List<Product>> getProductsAuthorized(
     {int? limit,
     int? offset,
-    String? productType,
+    ProductType? productType,
     List<String>? productIds,
-    String? contractExpiryType,
-    String? expiringContractStatus,
+    ContractExpiryType? contractExpiryType,
+    ExpiringContractStatus? expiringContractStatus,
     bool? getTradabilityStatus,
     bool? getAllProducts,
-    String? productsSortOrder,
+    ProductsSortOrder? productsSortOrder,
     String? cursor,
-    String? futuresUnderlyingType,
+    FuturesUnderlyingType? futuresUnderlyingType,
     String? userCountryCode,
     bool? expired,
     http.Client? client,
@@ -196,6 +175,10 @@ Future<List<Product>> getProductsAuthorized(
   return products;
 }
 
+/// Gets a single product by product ID.
+///
+/// GET /v3/brokerage/products/{product_id}
+/// https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/products/get-product
 ///
 /// This function makes a GET request to the /products/{product_id} endpoint of
 /// the Coinbase Advanced Trade API.

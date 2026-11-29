@@ -28,5 +28,18 @@ void main() {
       expect(rejected, isA<OrderRejected>());
       expect((rejected as OrderRejected).reason, isA<OrderRejectReason>());
     });
+
+    test('list products filters are usable from the public entrypoint', () {
+      expect(
+          ContractExpiryType.fromCB('PERPETUAL'), ContractExpiryType.perpetual);
+      expect(ExpiringContractStatus.fromCB('STATUS_ALL'),
+          ExpiringContractStatus.all);
+      expect(FuturesUnderlyingType.fromCB('FUTURES_UNDERLYING_TYPE_OTC'),
+          FuturesUnderlyingType.otc);
+      expect(
+          ProductsSortOrder.fromCB('PRODUCTS_SORT_ORDER_LIST_TIME_DESCENDING'),
+          ProductsSortOrder.listTimeDescending);
+      expect(ProductType.fromCB('FUTURE_GROUP'), ProductType.futureGroup);
+    });
   });
 }

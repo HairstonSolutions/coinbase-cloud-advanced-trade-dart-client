@@ -5,6 +5,17 @@
   Fixes [#130](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/130).
 - `OrderSuccess`, `OrderRejected` and `OrderRejectReason` are now exported from `advanced_trade.dart`.
 - Add TP/SL example (`example/tp_sl_bracket_example.dart`).
+- List Products (`GET /v3/brokerage/products`) and List Public Products
+  (`GET /v3/brokerage/market/products`) support every documented query parameter,
+  through the new `getProductsPageAuthorized` / `getProductsPage` (one page) and
+  `getProductsAuthorized` / `getProducts`, which now follow every page.
+  **Breaking:** `productType` and `contractExpiryType` take the `ProductType` and
+  new `ContractExpiryType` enums instead of `String`. The other new filters use the
+  new `ExpiringContractStatus`, `ProductsSortOrder` and `FuturesUnderlyingType` enums.
+  `ProductType` gains `future`, `equity`, `optionGroup` and `futureGroup`. The public
+  `getProducts` now sends `product_ids` as a repeated parameter rather than a
+  comma-joined string.
+  Fixes [#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127).
 
 # 0.10.0
 

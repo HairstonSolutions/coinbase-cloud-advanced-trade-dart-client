@@ -6,7 +6,7 @@ enum FuturesUnderlyingType {
   /// Spot.
   spot('FUTURES_UNDERLYING_TYPE_SPOT'),
 
-  /// Index.
+  /// Index. Named `indexType` because `index` is reserved on Dart enums.
   indexType('FUTURES_UNDERLYING_TYPE_INDEX'),
 
   /// Equity.
@@ -22,13 +22,13 @@ enum FuturesUnderlyingType {
   preIpo('FUTURES_UNDERLYING_TYPE_PREIPO'),
 
   /// Commodity.
-  commod('FUTURES_UNDERLYING_TYPE_COMMOD'),
+  commodity('FUTURES_UNDERLYING_TYPE_COMMOD'),
 
   /// Commodity ETF.
-  commodEtf('FUTURES_UNDERLYING_TYPE_COMMOD_ETF'),
+  commodityEtf('FUTURES_UNDERLYING_TYPE_COMMOD_ETF'),
 
   /// Commodity Index.
-  commodIndex('FUTURES_UNDERLYING_TYPE_COMMOD_INDEX'),
+  commodityIndex('FUTURES_UNDERLYING_TYPE_COMMOD_INDEX'),
 
   /// ADR.
   adr('FUTURES_UNDERLYING_TYPE_ADR'),
