@@ -5,19 +5,14 @@
   Fixes [#130](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/130).
 - `OrderSuccess`, `OrderRejected` and `OrderRejectReason` are now exported from `advanced_trade.dart`.
 - Add TP/SL example (`example/tp_sl_bracket_example.dart`).
-- List Products (`GET /v3/brokerage/products`) and List Public Products
-  (`GET /v3/brokerage/market/products`) support every documented query parameter,
-  through the new `getProductsPageAuthorized` / `getProductsPage` (one page) and
-  `getProductsAuthorized` / `getProducts`, which now follow every page.
-  **Breaking:** `productType` and `contractExpiryType` take the `ProductType` and
-  new `ContractExpiryType` enums instead of `String`. The other new filters use the
-  new `ExpiringContractStatus`, `ProductsSortOrder` and `FuturesUnderlyingType` enums.
-  `ProductType` gains `future`, `equity`, `optionGroup` and `futureGroup`. The public
-  `getProducts` now sends `product_ids` as a repeated parameter rather than a
-  comma-joined string. `Product` gains the documented `iconColor`, `iconUrl`,
-  `displayNameOverwrite`, `aboutDescription` and the `Decimal` fields
-  `bestBidPrice`, `bestAskPrice`, `high24h` and `low24h`.
-  Fixes [#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127).
+- Add `getProductsPageAuthorized` / `getProductsPage`; `getProductsAuthorized` / `getProducts` accept every documented
+  List Products filter and follow every page ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
+- **Breaking:** `productType` / `contractExpiryType` on the list-products functions take enums, not `String` ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
+- Add `ContractExpiryType`, `ExpiringContractStatus`, `ProductsSortOrder`, `FuturesUnderlyingType` enums; `ProductType`
+  gains `future`, `equity`, `optionGroup`, `futureGroup` ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
+- Public `getProducts` sends `product_ids` as a repeated parameter instead of comma-joined ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
+- `Product` gains `iconColor`, `iconUrl`, `displayNameOverwrite`, `aboutDescription`, `bestBidPrice`, `bestAskPrice`,
+  `high24h`, `low24h` ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
 
 # 0.10.0
 
