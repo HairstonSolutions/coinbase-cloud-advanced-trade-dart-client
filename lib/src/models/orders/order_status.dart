@@ -35,10 +35,15 @@ enum OrderStatus {
   /// The String value of the enum.
   final String value;
 
-  /// Whether an order with this status may still be live on the book.
+  /// Whether an order with this status is not yet in a terminal state (it may
+  /// still fill).
   ///
   /// Returns `true` for [open], [pending], [queued], [cancelQueued], and
-  /// [editQueued], and `false` for terminal and unknown statuses.
+  /// [editQueued], and `false` for terminal statuses ([filled], [cancelled],
+  /// [expired], [failed]) as well as [unknownOrderStatus]. Because
+  /// [unknownOrderStatus] counts as not active — including any future status
+  /// string unrecognised by [fromCB] — callers that need certainty should
+  /// handle [unknownOrderStatus] explicitly or re-poll.
   bool get isActive => switch (this) {
         OrderStatus.open ||
         OrderStatus.pending ||
