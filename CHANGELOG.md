@@ -5,14 +5,15 @@
   Fixes [#130](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/130).
 - `OrderSuccess`, `OrderRejected` and `OrderRejectReason` are now exported from `advanced_trade.dart`.
 - Add TP/SL example (`example/tp_sl_bracket_example.dart`).
-- Add `getProductsPageAuthorized` / `getProductsPage`; `getProductsAuthorized` / `getProducts` accept every documented
-  List Products filter and follow every page ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
-- **Breaking:** `productType` / `contractExpiryType` on the list-products functions take enums, not `String` ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
-- Add `ContractExpiryType`, `ExpiringContractStatus`, `ProductsSortOrder`, `FuturesUnderlyingType` enums; `ProductType`
-  gains `future`, `equity`, `optionGroup`, `futureGroup` ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
-- Public `getProducts` sends `product_ids` as a repeated parameter instead of comma-joined ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
-- `Product` gains `iconColor`, `iconUrl`, `displayNameOverwrite`, `aboutDescription`, `bestBidPrice`, `bestAskPrice`,
-  `high24h`, `low24h` ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
+- List Products filtering and pagination ([#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127))
+  - Add `getProductsPageAuthorized` / `getProductsPage`; `getProductsAuthorized` / `getProducts` accept every
+    documented filter and follow every page
+  - **Breaking:** `productType` / `contractExpiryType` on the list-products functions take enums, not `String`
+  - Add `ContractExpiryType`, `ExpiringContractStatus`, `ProductsSortOrder`, `FuturesUnderlyingType` enums;
+    `ProductType` gains `future`, `equity`, `optionGroup`, `futureGroup`
+  - Public `getProducts` sends `product_ids` as a repeated parameter instead of comma-joined
+  - `Product` gains `iconColor`, `iconUrl`, `displayNameOverwrite`, `aboutDescription`, `bestBidPrice`,
+    `bestAskPrice`, `high24h`, `low24h`
 
 # 0.10.0
 
