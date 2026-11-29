@@ -141,7 +141,7 @@ void main() {
       await getOrders(
           limit: 50,
           productIds: ['BTC-USD', 'ETH-USD'],
-          orderStatus: ['OPEN', 'PENDING'],
+          orderStatus: [OrderStatus.open, OrderStatus.pending],
           orderSide: 'BUY',
           orderType: 'LIMIT',
           orderPlacementSource: 'RETAIL_ADVANCED',
@@ -171,6 +171,48 @@ void main() {
       expect(queryParams['end_date'], ['2023-01-31T23:59:59Z']);
       expect(queryParams['sort_by'], ['LIMIT_PRICE']);
       expect(queryParams['retail_portfolio_id'], ['portfolio-123']);
+    });
+
+    test('Get orders serializes queued OrderStatus filters to Coinbase strings',
+        () async {
+      final String mockResponse =
+          await getJsonFromFile('rest/orders/get_orders.json');
+
+      Uri? capturedUri;
+      when(mockClient.get(any, headers: anyNamed('headers')))
+          .thenAnswer((Invocation invocation) async {
+        capturedUri = invocation.positionalArguments.first as Uri;
+        return http.Response(mockResponse, 200);
+      });
+
+      await getOrdersPage(orderStatus: [
+        OrderStatus.queued,
+        OrderStatus.cancelQueued,
+        OrderStatus.editQueued,
+      ], client: mockClient, credential: constants.credentials);
+
+      expect(capturedUri!.queryParametersAll['order_status'],
+          ['QUEUED', 'CANCEL_QUEUED', 'EDIT_QUEUED']);
+    });
+
+    test('Get orders omits order_status when the filter is empty', () async {
+      final String mockResponse =
+          await getJsonFromFile('rest/orders/get_orders.json');
+
+      Uri? capturedUri;
+      when(mockClient.get(any, headers: anyNamed('headers')))
+          .thenAnswer((Invocation invocation) async {
+        capturedUri = invocation.positionalArguments.first as Uri;
+        return http.Response(mockResponse, 200);
+      });
+
+      await getOrders(
+          orderStatus: [],
+          client: mockClient,
+          credential: constants.credentials);
+
+      expect(
+          capturedUri!.queryParametersAll.containsKey('order_status'), isFalse);
     });
 
     test('Get a single order by ID', () async {
@@ -275,6 +317,20 @@ void main() {
       logger.info('Orders: $orders');
 
       expect(orders.isNotEmpty, true);
+    });
+
+    test('Get Orders filtered by OrderStatus', () async {
+      const statuses = [OrderStatus.filled, OrderStatus.cancelled];
+      Page<Order> page = await getOrdersPage(
+          limit: 10,
+          orderStatus: statuses,
+          credential: constants.credentials,
+          isSandbox: false);
+      logger.info('Filtered orders: ${page.items}');
+
+      expect(page.items, isNotEmpty);
+      expect(
+          page.items.every((order) => statuses.contains(order.status)), isTrue);
     });
   });
 
