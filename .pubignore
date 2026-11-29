@@ -5,6 +5,7 @@
 # the two in sync when either changes.
 
 # Agent and planning docs. Useful in the repo, noise in the published package.
+.agents/
 AGENTS.md
 CLAUDE.md
 TODO.md
