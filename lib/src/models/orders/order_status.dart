@@ -19,12 +19,40 @@ enum OrderStatus {
   failed('FAILED'),
 
   /// The order is pending.
-  pending('PENDING');
+  pending('PENDING'),
+
+  /// The order is accepted and queued, not yet working on the book.
+  queued('QUEUED'),
+
+  /// A cancel request has been queued for the order, not yet applied.
+  cancelQueued('CANCEL_QUEUED'),
+
+  /// An edit request has been queued for the order, not yet applied.
+  editQueued('EDIT_QUEUED');
 
   const OrderStatus(this.value);
 
   /// The String value of the enum.
   final String value;
+
+  /// Whether an order with this status may still be live on the book.
+  ///
+  /// Returns `true` for [open], [pending], [queued], [cancelQueued], and
+  /// [editQueued], and `false` for terminal and unknown statuses.
+  bool get isActive => switch (this) {
+        OrderStatus.open ||
+        OrderStatus.pending ||
+        OrderStatus.queued ||
+        OrderStatus.cancelQueued ||
+        OrderStatus.editQueued =>
+          true,
+        OrderStatus.filled ||
+        OrderStatus.cancelled ||
+        OrderStatus.expired ||
+        OrderStatus.failed ||
+        OrderStatus.unknownOrderStatus =>
+          false,
+      };
 
   /// Converts an OrderStatus to a Coinbase string.
   String toCB() {
@@ -32,6 +60,9 @@ enum OrderStatus {
   }
 
   /// Creates an OrderStatus from a Coinbase string.
+  ///
+  /// Returns [OrderStatus.unknownOrderStatus] when [cb] is null or
+  /// unrecognised, so a payload with an unknown status does not throw.
   static OrderStatus fromCB(String? cb) {
     if (cb == null) return OrderStatus.unknownOrderStatus;
     return OrderStatus.values.firstWhere((e) => e.value == cb,

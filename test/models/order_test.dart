@@ -329,5 +329,95 @@ void main() {
       expect(order.toString(), contains('attachedOrderId=attached-order-1'));
       expect(order.toString(), contains('attachedOrderConfiguration='));
     });
+
+    test('Order round-trips QUEUED, CANCEL_QUEUED and EDIT_QUEUED statuses',
+        () {
+      for (final entry in {
+        'QUEUED': OrderStatus.queued,
+        'CANCEL_QUEUED': OrderStatus.cancelQueued,
+        'EDIT_QUEUED': OrderStatus.editQueued,
+      }.entries) {
+        final order = Order.fromCBJson({
+          'order_id': 'queued-order-1',
+          'product_id': 'BTC-USD',
+          'user_id': 'user-1',
+          'order_configuration': {
+            'limit_limit_gtc': {
+              'base_size': '0.01',
+              'limit_price': '50000',
+              'post_only': false,
+            },
+          },
+          'side': 'BUY',
+          'client_order_id': 'client-1',
+          'status': entry.key,
+          'time_in_force': 'GOOD_UNTIL_CANCELLED',
+          'created_time': '2024-05-31T09:59:59Z',
+          'order_type': 'LIMIT',
+        });
+
+        expect(order.status, entry.value);
+        expect(order.toCBJson()['status'], entry.key);
+        expect(Order.fromJson(order.toJson()).status, entry.value);
+      }
+    });
+  });
+
+  group('OrderStatus', () {
+    test('round-trips every documented Coinbase status value', () {
+      expect(OrderStatus.values.map((e) => e.toCB()), [
+        'UNKNOWN_ORDER_STATUS',
+        'OPEN',
+        'FILLED',
+        'CANCELLED',
+        'EXPIRED',
+        'FAILED',
+        'PENDING',
+        'QUEUED',
+        'CANCEL_QUEUED',
+        'EDIT_QUEUED',
+      ]);
+
+      for (final status in OrderStatus.values) {
+        expect(OrderStatus.fromCB(status.toCB()), status);
+      }
+      expect(OrderStatus.fromCB('QUEUED'), OrderStatus.queued);
+      expect(OrderStatus.fromCB('CANCEL_QUEUED'), OrderStatus.cancelQueued);
+      expect(OrderStatus.fromCB('EDIT_QUEUED'), OrderStatus.editQueued);
+    });
+
+    test('maps null and unrecognised strings to unknownOrderStatus', () {
+      expect(OrderStatus.fromCB(null), OrderStatus.unknownOrderStatus);
+      expect(OrderStatus.fromCB(''), OrderStatus.unknownOrderStatus);
+      expect(
+          OrderStatus.fromCB('SOMETHING_NEW'), OrderStatus.unknownOrderStatus);
+    });
+
+    test('isActive is true only for live and queued statuses', () {
+      const activeStatuses = {
+        OrderStatus.open,
+        OrderStatus.pending,
+        OrderStatus.queued,
+        OrderStatus.cancelQueued,
+        OrderStatus.editQueued,
+      };
+      const inactiveStatuses = {
+        OrderStatus.filled,
+        OrderStatus.cancelled,
+        OrderStatus.expired,
+        OrderStatus.failed,
+        OrderStatus.unknownOrderStatus,
+      };
+
+      expect(activeStatuses.length + inactiveStatuses.length,
+          OrderStatus.values.length);
+
+      for (final status in activeStatuses) {
+        expect(status.isActive, isTrue, reason: '$status should be active');
+      }
+      for (final status in inactiveStatuses) {
+        expect(status.isActive, isFalse, reason: '$status should be inactive');
+      }
+    });
   });
 }
