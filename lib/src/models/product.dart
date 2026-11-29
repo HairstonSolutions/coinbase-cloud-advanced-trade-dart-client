@@ -1,3 +1,4 @@
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/equity_product_details.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/services/tools.dart';
 import 'package:decimal/decimal.dart';
 
@@ -147,6 +148,9 @@ class Product {
   /// The prediction market product details.
   final Map<String, dynamic>? predictionMarketProductDetails;
 
+  /// The equity product details, when this product is an equity.
+  final EquityProductDetails? equityProductDetails;
+
   /// Product constructor
   Product({
     this.productId,
@@ -197,6 +201,7 @@ class Product {
     this.low24h,
     this.futureProductDetails,
     this.predictionMarketProductDetails,
+    this.equityProductDetails,
   });
 
   /// Creates a Product from a Coinbase JSON object.
@@ -252,7 +257,11 @@ class Product {
         low24h = nullableDecimal(json, 'low_24h'),
         futureProductDetails = json['future_product_details'],
         predictionMarketProductDetails =
-            json['prediction_market_product_details'];
+            json['prediction_market_product_details'],
+        equityProductDetails = json['equity_product_details'] != null
+            ? EquityProductDetails.fromCBJson(
+                json['equity_product_details'] as Map<String, dynamic>)
+            : null;
 
   /// Creates a Product from a JSON object.
   Product.fromJson(Map<String, dynamic> json)
@@ -306,7 +315,11 @@ class Product {
         high24h = nullableDecimal(json, 'high24h'),
         low24h = nullableDecimal(json, 'low24h'),
         futureProductDetails = json['futureProductDetails'],
-        predictionMarketProductDetails = json['predictionMarketProductDetails'];
+        predictionMarketProductDetails = json['predictionMarketProductDetails'],
+        equityProductDetails = json['equityProductDetails'] != null
+            ? EquityProductDetails.fromJson(
+                json['equityProductDetails'] as Map<String, dynamic>)
+            : null;
 
   /// Converts a Product to a JSON object.
   Map<String, dynamic> toJson() => {
@@ -358,6 +371,7 @@ class Product {
         'low24h': low24h?.toString(),
         'futureProductDetails': futureProductDetails,
         'predictionMarketProductDetails': predictionMarketProductDetails,
+        'equityProductDetails': equityProductDetails?.toJson(),
       };
 
   @override
@@ -410,7 +424,8 @@ class Product {
         'high24h: $high24h, '
         'low24h: $low24h, '
         'futureProductDetails: $futureProductDetails, '
-        'predictionMarketProductDetails: $predictionMarketProductDetails'
+        'predictionMarketProductDetails: $predictionMarketProductDetails, '
+        'equityProductDetails: $equityProductDetails'
         '}';
   }
 }

@@ -72,6 +72,7 @@ void main() {
       expect(exampleProduct.bestAskPrice, Decimal.parse('43423.02'));
       expect(exampleProduct.high24h, Decimal.parse('44000.50'));
       expect(exampleProduct.low24h, Decimal.parse('42800.10'));
+      expect(exampleProduct.equityProductDetails, isNull);
     });
 
     test('Example Product JSON Import, Serialize, deserialize', () {
@@ -132,6 +133,7 @@ void main() {
       expect(deserializedProduct.bestAskPrice, Decimal.parse('43423.02'));
       expect(deserializedProduct.high24h, Decimal.parse('44000.50'));
       expect(deserializedProduct.low24h, Decimal.parse('42800.10'));
+      expect(deserializedProduct.equityProductDetails, isNull);
 
       logger.info('Serialized Product: ${jsonEncode(deserializedProduct)}');
     });
@@ -147,6 +149,7 @@ void main() {
       expect(product.bestAskPrice, isNull);
       expect(product.high24h, isNull);
       expect(product.low24h, isNull);
+      expect(product.equityProductDetails, isNull);
     });
   });
 }

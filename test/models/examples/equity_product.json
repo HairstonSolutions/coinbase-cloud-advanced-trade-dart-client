@@ -1,0 +1,120 @@
+{
+  "product_id": "01bcbf8943b118c4bec36d687c541886b81986ddcc7c7859b038b02a1102298a",
+  "price": "125.45",
+  "price_percentage_change_24h": "1.25",
+  "volume_24h": "250000",
+  "volume_percentage_change_24h": "3.10",
+  "base_increment": "0.00001",
+  "quote_increment": "0.01",
+  "quote_min_size": "0.01",
+  "quote_max_size": "1000000000",
+  "base_min_size": "0.00001",
+  "base_max_size": "1000000000",
+  "base_name": "Example Corp",
+  "quote_name": "US Dollar",
+  "watched": false,
+  "is_disabled": false,
+  "new": false,
+  "status": "online",
+  "cancel_only": false,
+  "limit_only": false,
+  "post_only": false,
+  "trading_disabled": false,
+  "auction_mode": false,
+  "product_type": "EQUITY",
+  "quote_currency_id": "USD",
+  "base_currency_id": "EXMP",
+  "fcm_trading_session_details": null,
+  "mid_market_price": "125.44",
+  "alias": "",
+  "alias_to": [],
+  "base_display_symbol": "EXMP",
+  "quote_display_symbol": "USD",
+  "view_only": false,
+  "price_increment": "0.01",
+  "display_name": "EXAMPLE CORP COMMON STOCK",
+  "product_venue": "CCM",
+  "approximate_quote_24h_volume": "31362500",
+  "new_at": null,
+  "market_cap": "50000000000",
+  "equity_product_details": {
+    "equity_subtype": "EQUITY_PRODUCT_SUBTYPE_COMMON_STOCK",
+    "fractionable": true,
+    "liquidate_only": false,
+    "ticker": "EXMP",
+    "description": "EXAMPLE CORP COMMON STOCK",
+    "trading_halted": true,
+    "trading_halted_start_time": "2026-11-27T15:00:00Z",
+    "trading_halted_end_time": "2026-11-27T15:15:00Z",
+    "fractional_notional_min_size": "1.25",
+    "cik": "0001439124",
+    "short_name": "Example Corp",
+    "company_description": "Example Corp builds example widgets.",
+    "company_website": "https://example.com",
+    "trading_day_info": {
+      "venue_id": "apex",
+      "date": "2026-11-27",
+      "trade_date_type": "TRADE_DATE_TYPE_EARLY_CLOSE",
+      "holiday_name": "Black Friday Early Close",
+      "version_id": "v1",
+      "trading_sessions": [
+        {
+          "session_type": "EQUITY_TRADING_SESSION_PRE_MARKET",
+          "session_start_time": "2026-11-27T09:00:00Z",
+          "session_end_time": "2026-11-27T14:30:00Z",
+          "support_fractional": false,
+          "limit_only": true
+        },
+        {
+          "session_type": "EQUITY_TRADING_SESSION_NORMAL",
+          "session_start_time": "2026-11-27T14:30:00Z",
+          "session_end_time": "2026-11-27T18:00:00Z",
+          "support_fractional": true,
+          "limit_only": false
+        }
+      ]
+    },
+    "current_session": "EQUITY_TRADING_SESSION_NORMAL",
+    "opol": "XNAS",
+    "recent_trading_days": {
+      "trading_days": [
+        {
+          "venue_id": "apex",
+          "date": "2026-11-26",
+          "trade_date_type": "TRADE_DATE_TYPE_FULL_CLOSE",
+          "holiday_name": "Thanksgiving Day",
+          "version_id": "v1",
+          "trading_sessions": []
+        },
+        {
+          "venue_id": "apex",
+          "date": "2026-11-25",
+          "trade_date_type": "TRADE_DATE_TYPE_REGULAR",
+          "holiday_name": "",
+          "version_id": "v1",
+          "trading_sessions": [
+            {
+              "session_type": "EQUITY_TRADING_SESSION_AFTER_HOURS",
+              "session_start_time": "2026-11-25T21:00:00Z",
+              "session_end_time": "2026-11-26T00:44:30Z",
+              "support_fractional": false,
+              "limit_only": true
+            }
+          ]
+        }
+      ]
+    },
+    "equity_trading_flags": {
+      "tradable": true,
+      "searchable": true,
+      "buy_enabled": true,
+      "buy_whole_shares": true,
+      "buy_fractional_shares": true,
+      "buy_notional": true,
+      "sell_enabled": true,
+      "sell_whole_shares": true,
+      "sell_fractional_shares": false,
+      "sell_notional": false
+    }
+  }
+}
