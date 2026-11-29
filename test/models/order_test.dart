@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/displayed_order_config.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/equity_order_metadata.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration/trigger_bracket_gtc.dart';
@@ -11,6 +13,7 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_sta
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_type.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/stop_direction.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/time_in_force.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/equity_trading_session.dart';
 import 'package:logging/logging.dart';
 import 'package:decimal/decimal.dart';
 import 'package:test/test.dart';
@@ -418,6 +421,136 @@ void main() {
       for (final status in inactiveStatuses) {
         expect(status.isActive, isFalse, reason: '$status should be inactive');
       }
+    });
+  });
+
+  group('DisplayedOrderConfig and EquityOrderMetadata', () {
+    test('DisplayedOrderConfig round-trips every documented Coinbase value',
+        () {
+      expect(DisplayedOrderConfig.values.map((e) => e.toCB()), [
+        'UNKNOWN_DISPLAYED_ORDER_CONFIG',
+        'INSTANT_GFD',
+        'LIMIT_GFD',
+        'LIMIT_GTC',
+        'MARKET_GFD',
+        'EXERCISE_GFD',
+      ]);
+
+      for (final config in DisplayedOrderConfig.values) {
+        expect(DisplayedOrderConfig.fromCB(config.toCB()), config);
+      }
+      expect(DisplayedOrderConfig.fromCB(null), DisplayedOrderConfig.unknown);
+      expect(DisplayedOrderConfig.fromCB(''), DisplayedOrderConfig.unknown);
+      expect(DisplayedOrderConfig.fromCB('NEW_CONFIG'),
+          DisplayedOrderConfig.unknown);
+    });
+
+    test('EquityOrderMetadata parses, serializes, and formats toString', () {
+      final metadata = EquityOrderMetadata.fromCBJson({
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_AFTER_HOURS',
+        'displayed_order_config': 'LIMIT_GTC',
+      });
+
+      expect(metadata.equityTradingSession, EquityTradingSession.afterHours);
+      expect(metadata.displayedOrderConfig, DisplayedOrderConfig.limitGtc);
+      expect(metadata.toCBJson(), {
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_AFTER_HOURS',
+        'displayed_order_config': 'LIMIT_GTC',
+      });
+
+      final roundTripped = EquityOrderMetadata.fromJson(metadata.toJson());
+      expect(
+          roundTripped.equityTradingSession, EquityTradingSession.afterHours);
+      expect(roundTripped.displayedOrderConfig, DisplayedOrderConfig.limitGtc);
+
+      expect(metadata.toString(),
+          contains('equityTradingSession=EquityTradingSession.afterHours'));
+      expect(metadata.toString(),
+          contains('displayedOrderConfig=DisplayedOrderConfig.limitGtc'));
+    });
+
+    test('EquityOrderMetadata omits unset fields during serialization', () {
+      const empty = EquityOrderMetadata();
+      expect(empty.toCBJson(), isEmpty);
+      expect(empty.toJson(), isEmpty);
+
+      const sessionOnly = EquityOrderMetadata(
+        equityTradingSession: EquityTradingSession.normal,
+      );
+      expect(sessionOnly.toCBJson(), {
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_NORMAL',
+      });
+      expect(sessionOnly.toJson(), {
+        'equityTradingSession': 'EQUITY_TRADING_SESSION_NORMAL',
+      });
+    });
+
+    test('Order parses and round-trips equity order fields', () {
+      final order = Order.fromCBJson({
+        'order_id': 'equity-order-1',
+        'product_id':
+            'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994',
+        'user_id': 'user-1',
+        'order_configuration': {
+          'limit_limit_gtc': {
+            'base_size': '2',
+            'limit_price': '200.50',
+            'post_only': false,
+          },
+        },
+        'side': 'BUY',
+        'client_order_id': 'equity-aapl-1',
+        'status': 'OPEN',
+        'time_in_force': 'GOOD_UNTIL_CANCELLED',
+        'created_time': '2026-11-29T14:30:00Z',
+        'order_type': 'LIMIT',
+        'product_type': 'EQUITY',
+        'displayed_order_config': 'LIMIT_GTC',
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_AFTER_HOURS',
+      });
+
+      expect(order.productType, ProductType.equity);
+      expect(order.displayedOrderConfig, DisplayedOrderConfig.limitGtc);
+      expect(order.equityTradingSession, EquityTradingSession.afterHours);
+
+      final cbJson = order.toCBJson();
+      expect(cbJson['displayed_order_config'], 'LIMIT_GTC');
+      expect(cbJson['equity_trading_session'],
+          'EQUITY_TRADING_SESSION_AFTER_HOURS');
+
+      final roundTripped = Order.fromJson(order.toJson());
+      expect(roundTripped.displayedOrderConfig, DisplayedOrderConfig.limitGtc);
+      expect(
+          roundTripped.equityTradingSession, EquityTradingSession.afterHours);
+      expect(order.toString(),
+          contains('displayedOrderConfig=DisplayedOrderConfig.limitGtc'));
+      expect(order.toString(),
+          contains('equityTradingSession=EquityTradingSession.afterHours'));
+    });
+
+    test('Order omits equity fields when absent on non-equity orders', () {
+      final order = Order.fromCBJson({
+        'order_id': 'spot-order-1',
+        'product_id': 'BTC-USD',
+        'user_id': 'user-1',
+        'order_configuration': {
+          'market_market_ioc': {'quote_size': '10.00'},
+        },
+        'side': 'BUY',
+        'client_order_id': 'spot-1',
+        'status': 'FILLED',
+        'time_in_force': 'IMMEDIATE_OR_CANCEL',
+        'created_time': '2026-11-29T14:30:00Z',
+        'order_type': 'MARKET',
+        'product_type': 'SPOT',
+      });
+
+      expect(order.displayedOrderConfig, isNull);
+      expect(order.equityTradingSession, isNull);
+      expect(order.toCBJson().containsKey('displayed_order_config'), isFalse);
+      expect(order.toCBJson().containsKey('equity_trading_session'), isFalse);
+      expect(order.toJson().containsKey('displayedOrderConfig'), isFalse);
+      expect(order.toJson().containsKey('equityTradingSession'), isFalse);
     });
   });
 }
