@@ -1,0 +1,13 @@
+{
+  "products": [
+    {
+      "product_id": "ETH-USD",
+      "price": "3000.00"
+    }
+  ],
+  "num_products": 1,
+  "pagination": {
+    "next_cursor": null,
+    "has_next": false
+  }
+}

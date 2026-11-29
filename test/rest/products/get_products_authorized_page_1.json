@@ -1,0 +1,13 @@
+{
+  "products": [
+    {
+      "product_id": "BTC-USD",
+      "price": "50000.00"
+    }
+  ],
+  "num_products": 1,
+  "pagination": {
+    "next_cursor": "next_cursor_page_1",
+    "has_next": true
+  }
+}

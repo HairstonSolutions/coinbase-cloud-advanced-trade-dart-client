@@ -1,4 +1,11 @@
 import 'package:coinbase_cloud_advanced_trade_client/src/models/error.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/product_type.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/page.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/product.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/contract_expiry_type.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/expiring_contract_status.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/futures_underlying_type.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/products_sort_order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/ticker.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/rest/public/products.dart';
 import 'package:http/http.dart' as http;
@@ -72,6 +79,83 @@ void main() {
       expect(products, isNotEmpty);
     });
 
+    test('Get Products Page sends every filter', () async {
+      final client = MockClient();
+      final String productsJson =
+          await getJsonFromFile('rest/public/get_products.json');
+
+      late Uri requested;
+      when(client.get(any, headers: anyNamed('headers')))
+          .thenAnswer((invocation) async {
+        requested = invocation.positionalArguments[0] as Uri;
+        return http.Response(productsJson, 200);
+      });
+
+      final Page<Product> page = await getProductsPage(
+          limit: 10,
+          offset: 2,
+          productType: ProductType.future,
+          productIds: ['BTC-USD', 'ETH-USD'],
+          contractExpiryType: ContractExpiryType.perpetual,
+          expiringContractStatus: ExpiringContractStatus.all,
+          getAllProducts: true,
+          productsSortOrder: ProductsSortOrder.listTimeDescending,
+          cursor: 'abc',
+          futuresUnderlyingType: FuturesUnderlyingType.commodityIndex,
+          userCountryCode: 'US',
+          expired: false,
+          client: client);
+
+      expect(requested.path, '/api/v3/brokerage/market/products');
+      expect(requested.queryParametersAll, {
+        'limit': ['10'],
+        'offset': ['2'],
+        'product_type': ['FUTURE'],
+        'product_ids': ['BTC-USD', 'ETH-USD'],
+        'contract_expiry_type': ['PERPETUAL'],
+        'expiring_contract_status': ['STATUS_ALL'],
+        'get_all_products': ['true'],
+        'products_sort_order': ['PRODUCTS_SORT_ORDER_LIST_TIME_DESCENDING'],
+        'cursor': ['abc'],
+        'futures_underlying_type': ['FUTURES_UNDERLYING_TYPE_COMMOD_INDEX'],
+        'user_country_code': ['US'],
+        'expired': ['false'],
+      });
+      expect(page.items, isNotEmpty);
+    });
+
+    test('Get Products follows every page', () async {
+      final client = MockClient();
+      final String page1 = await getJsonFromFile(
+          'rest/products/get_products_authorized_page_1.json');
+      final String page2 = await getJsonFromFile(
+          'rest/products/get_products_authorized_page_2.json');
+
+      final List<Uri> requested = [];
+      when(client.get(any, headers: anyNamed('headers')))
+          .thenAnswer((invocation) async {
+        requested.add(invocation.positionalArguments[0] as Uri);
+        return http.Response(requested.length == 1 ? page1 : page2, 200);
+      });
+
+      final products = await getProducts(limit: 1, client: client);
+
+      expect(products.map((p) => p.productId), ['BTC-USD', 'ETH-USD']);
+      expect(requested, hasLength(2));
+      expect(requested[1].queryParameters['cursor'], 'next_cursor_page_1');
+    });
+
+    test('Get Products - Server error throws', () async {
+      final client = MockClient();
+      when(client.get(any, headers: anyNamed('headers')))
+          .thenAnswer((_) async => http.Response(testError, 500));
+
+      expect(
+          getProducts(client: client),
+          throwsA(isA<CoinbaseException>()
+              .having((e) => e.statusCode, 'statusCode', 500)));
+    });
+
     test('Get Market Trades - Success', () async {
       final client = MockClient();
       final successResponse =
@@ -123,6 +207,16 @@ void main() {
 
       expect(products, isNotNull);
       expect(products, isNotEmpty);
+    });
+
+    test('Get Products Page filtered by product IDs', () async {
+      final Page<Product> page =
+          await getProductsPage(productIds: ['BTC-USD', 'ETH-USD'], limit: 5);
+
+      logger.info('Products Page: $page');
+
+      expect(
+          page.items.map((p) => p.productId).toSet(), {'BTC-USD', 'ETH-USD'});
     });
 
     test('Get Market Trades', () async {
