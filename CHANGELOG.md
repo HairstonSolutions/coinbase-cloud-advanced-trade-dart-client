@@ -14,7 +14,9 @@
   new `ExpiringContractStatus`, `ProductsSortOrder` and `FuturesUnderlyingType` enums.
   `ProductType` gains `future`, `equity`, `optionGroup` and `futureGroup`. The public
   `getProducts` now sends `product_ids` as a repeated parameter rather than a
-  comma-joined string.
+  comma-joined string. `Product` gains the documented `iconColor`, `iconUrl`,
+  `displayNameOverwrite`, `aboutDescription` and the `Decimal` fields
+  `bestBidPrice`, `bestAskPrice`, `high24h` and `low24h`.
   Fixes [#127](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/127).
 
 # 0.10.0

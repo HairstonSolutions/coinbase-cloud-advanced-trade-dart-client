@@ -63,6 +63,15 @@ void main() {
           exampleProduct.approximateQuote24hVolume, Decimal.parse('536000000'));
       expect(exampleProduct.newAt, DateTime.parse('2023-01-01T00:00:00Z'));
       expect(exampleProduct.marketCap, Decimal.parse('850000000000'));
+      expect(exampleProduct.iconColor, '#F7931A');
+      expect(exampleProduct.iconUrl, 'https://example.com/icons/btc.png');
+      expect(exampleProduct.displayNameOverwrite, 'Bitcoin');
+      expect(exampleProduct.aboutDescription,
+          'Bitcoin is a decentralized digital currency.');
+      expect(exampleProduct.bestBidPrice, Decimal.parse('43423.00'));
+      expect(exampleProduct.bestAskPrice, Decimal.parse('43423.02'));
+      expect(exampleProduct.high24h, Decimal.parse('44000.50'));
+      expect(exampleProduct.low24h, Decimal.parse('42800.10'));
     });
 
     test('Example Product JSON Import, Serialize, deserialize', () {
@@ -114,8 +123,30 @@ void main() {
           Decimal.parse('536000000'));
       expect(deserializedProduct.newAt, DateTime.parse('2023-01-01T00:00:00Z'));
       expect(deserializedProduct.marketCap, Decimal.parse('850000000000'));
+      expect(deserializedProduct.iconColor, '#F7931A');
+      expect(deserializedProduct.iconUrl, 'https://example.com/icons/btc.png');
+      expect(deserializedProduct.displayNameOverwrite, 'Bitcoin');
+      expect(deserializedProduct.aboutDescription,
+          'Bitcoin is a decentralized digital currency.');
+      expect(deserializedProduct.bestBidPrice, Decimal.parse('43423.00'));
+      expect(deserializedProduct.bestAskPrice, Decimal.parse('43423.02'));
+      expect(deserializedProduct.high24h, Decimal.parse('44000.50'));
+      expect(deserializedProduct.low24h, Decimal.parse('42800.10'));
 
       logger.info('Serialized Product: ${jsonEncode(deserializedProduct)}');
+    });
+
+    test('Product without the optional display and price fields parses', () {
+      Product product = Product.fromCBJson({'product_id': 'BTC-USD'});
+
+      expect(product.iconColor, isNull);
+      expect(product.iconUrl, isNull);
+      expect(product.displayNameOverwrite, isNull);
+      expect(product.aboutDescription, isNull);
+      expect(product.bestBidPrice, isNull);
+      expect(product.bestAskPrice, isNull);
+      expect(product.high24h, isNull);
+      expect(product.low24h, isNull);
     });
   });
 }

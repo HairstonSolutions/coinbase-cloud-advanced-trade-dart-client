@@ -37,6 +37,14 @@
   "approximate_quote_24h_volume": "536000000",
   "new_at": "2023-01-01T00:00:00Z",
   "market_cap": "850000000000",
+  "icon_color": "#F7931A",
+  "icon_url": "https://example.com/icons/btc.png",
+  "display_name_overwrite": "Bitcoin",
+  "about_description": "Bitcoin is a decentralized digital currency.",
+  "best_bid_price": "43423.00",
+  "best_ask_price": "43423.02",
+  "high_24h": "44000.50",
+  "low_24h": "42800.10",
   "future_product_details": null,
   "prediction_market_product_details": null
 }

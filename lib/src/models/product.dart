@@ -117,6 +117,30 @@ class Product {
   /// The market cap.
   final Decimal? marketCap;
 
+  /// The color associated with the product's icon.
+  final String? iconColor;
+
+  /// The URL of the product's icon.
+  final String? iconUrl;
+
+  /// A display name that overrides [displayName], when set.
+  final String? displayNameOverwrite;
+
+  /// A description of the product.
+  final String? aboutDescription;
+
+  /// The best bid price.
+  final Decimal? bestBidPrice;
+
+  /// The best ask price.
+  final Decimal? bestAskPrice;
+
+  /// The highest price over the last 24 hours.
+  final Decimal? high24h;
+
+  /// The lowest price over the last 24 hours.
+  final Decimal? low24h;
+
   /// The future product details.
   final Map<String, dynamic>? futureProductDetails;
 
@@ -163,6 +187,14 @@ class Product {
     this.approximateQuote24hVolume,
     this.newAt,
     this.marketCap,
+    this.iconColor,
+    this.iconUrl,
+    this.displayNameOverwrite,
+    this.aboutDescription,
+    this.bestBidPrice,
+    this.bestAskPrice,
+    this.high24h,
+    this.low24h,
     this.futureProductDetails,
     this.predictionMarketProductDetails,
   });
@@ -210,6 +242,14 @@ class Product {
             nullableDecimal(json, 'approximate_quote_24h_volume'),
         newAt = DateTime.tryParse(json['new_at'] ?? ''),
         marketCap = nullableDecimal(json, 'market_cap'),
+        iconColor = json['icon_color'],
+        iconUrl = json['icon_url'],
+        displayNameOverwrite = json['display_name_overwrite'],
+        aboutDescription = json['about_description'],
+        bestBidPrice = nullableDecimal(json, 'best_bid_price'),
+        bestAskPrice = nullableDecimal(json, 'best_ask_price'),
+        high24h = nullableDecimal(json, 'high_24h'),
+        low24h = nullableDecimal(json, 'low_24h'),
         futureProductDetails = json['future_product_details'],
         predictionMarketProductDetails =
             json['prediction_market_product_details'];
@@ -257,6 +297,14 @@ class Product {
             nullableDecimal(json, 'approximateQuote24hVolume'),
         newAt = DateTime.tryParse(json['newAt'] ?? ''),
         marketCap = nullableDecimal(json, 'marketCap'),
+        iconColor = json['iconColor'],
+        iconUrl = json['iconUrl'],
+        displayNameOverwrite = json['displayNameOverwrite'],
+        aboutDescription = json['aboutDescription'],
+        bestBidPrice = nullableDecimal(json, 'bestBidPrice'),
+        bestAskPrice = nullableDecimal(json, 'bestAskPrice'),
+        high24h = nullableDecimal(json, 'high24h'),
+        low24h = nullableDecimal(json, 'low24h'),
         futureProductDetails = json['futureProductDetails'],
         predictionMarketProductDetails = json['predictionMarketProductDetails'];
 
@@ -300,6 +348,14 @@ class Product {
         'approximateQuote24hVolume': approximateQuote24hVolume?.toString(),
         'newAt': newAt?.toIso8601String(),
         'marketCap': marketCap?.toString(),
+        'iconColor': iconColor,
+        'iconUrl': iconUrl,
+        'displayNameOverwrite': displayNameOverwrite,
+        'aboutDescription': aboutDescription,
+        'bestBidPrice': bestBidPrice?.toString(),
+        'bestAskPrice': bestAskPrice?.toString(),
+        'high24h': high24h?.toString(),
+        'low24h': low24h?.toString(),
         'futureProductDetails': futureProductDetails,
         'predictionMarketProductDetails': predictionMarketProductDetails,
       };
@@ -345,6 +401,14 @@ class Product {
         'approximateQuote24hVolume: $approximateQuote24hVolume, '
         'newAt: $newAt, '
         'marketCap: $marketCap, '
+        'iconColor: $iconColor, '
+        'iconUrl: $iconUrl, '
+        'displayNameOverwrite: $displayNameOverwrite, '
+        'aboutDescription: $aboutDescription, '
+        'bestBidPrice: $bestBidPrice, '
+        'bestAskPrice: $bestAskPrice, '
+        'high24h: $high24h, '
+        'low24h: $low24h, '
         'futureProductDetails: $futureProductDetails, '
         'predictionMarketProductDetails: $predictionMarketProductDetails'
         '}';
