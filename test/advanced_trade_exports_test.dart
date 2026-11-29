@@ -66,6 +66,14 @@ void main() {
         equityTradingFlags: EquityTradingFlags(tradable: true),
       );
       expect(details.equityTradingFlags?.tradable, isTrue);
+
+      const metadata = EquityOrderMetadata(
+        equityTradingSession: EquityTradingSession.normal,
+        displayedOrderConfig: DisplayedOrderConfig.marketGfd,
+      );
+      expect(metadata.displayedOrderConfig, DisplayedOrderConfig.marketGfd);
+      expect(DisplayedOrderConfig.fromCB('LIMIT_GFD'),
+          DisplayedOrderConfig.limitGfd);
     });
   });
 }

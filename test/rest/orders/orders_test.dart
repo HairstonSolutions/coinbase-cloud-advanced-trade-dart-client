@@ -1001,6 +1001,115 @@ void main() {
       expect(attached['limit_price'], '95000');
       expect(attached['stop_trigger_price'], '85000');
     });
+
+    test('createMarketOrder serializes equityOrderMetadata', () async {
+      await createMarketOrder(
+        clientOrderId: 'client-equity-market',
+        productId:
+            'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994',
+        side: OrderSide.buy,
+        quoteSize: Decimal.parse('10.00'),
+        equityOrderMetadata: const EquityOrderMetadata(
+          equityTradingSession: EquityTradingSession.normal,
+          displayedOrderConfig: DisplayedOrderConfig.marketGfd,
+        ),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      expect(body['equity_order_metadata'], {
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_NORMAL',
+        'displayed_order_config': 'MARKET_GFD',
+      });
+    });
+
+    test('createLimitOrder serializes equityOrderMetadata', () async {
+      await createLimitOrder(
+        clientOrderId: 'client-equity-limit',
+        productId:
+            'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994',
+        side: OrderSide.buy,
+        baseSize: Decimal.fromInt(2),
+        limitPrice: Decimal.parse('200.50'),
+        equityOrderMetadata: const EquityOrderMetadata(
+          equityTradingSession: EquityTradingSession.afterHours,
+          displayedOrderConfig: DisplayedOrderConfig.limitGtc,
+        ),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      expect(body['equity_order_metadata'], {
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_AFTER_HOURS',
+        'displayed_order_config': 'LIMIT_GTC',
+      });
+    });
+
+    test('createLimitOrder omits equity_order_metadata when empty', () async {
+      await createLimitOrder(
+        clientOrderId: 'client-equity-empty',
+        productId:
+            'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994',
+        side: OrderSide.buy,
+        baseSize: Decimal.one,
+        limitPrice: Decimal.parse('200.00'),
+        equityOrderMetadata: const EquityOrderMetadata(),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      expect(body.containsKey('equity_order_metadata'), isFalse);
+    });
+
+    test(
+        'createMarketOrder rejects combining equityOrderMetadata with attachedOrderConfiguration',
+        () async {
+      await expectLater(
+        () => createMarketOrder(
+          clientOrderId: 'client-equity-attached',
+          productId:
+              'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994',
+          side: OrderSide.buy,
+          quoteSize: Decimal.parse('10'),
+          attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+            limitPrice: Decimal.parse('220'),
+            stopTriggerPrice: Decimal.parse('180'),
+          ),
+          equityOrderMetadata: const EquityOrderMetadata(
+            equityTradingSession: EquityTradingSession.normal,
+            displayedOrderConfig: DisplayedOrderConfig.marketGfd,
+          ),
+          credential: constants.credentials,
+          client: mockClient,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test(
+        'createMarketOrder allows attachedOrderConfiguration when equityOrderMetadata is empty',
+        () async {
+      await createMarketOrder(
+        clientOrderId: 'client-spot-empty-equity-meta',
+        productId: 'ETH-USDC',
+        side: OrderSide.buy,
+        quoteSize: Decimal.parse('100'),
+        attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+          limitPrice: Decimal.parse('1600'),
+          stopTriggerPrice: Decimal.parse('1300'),
+        ),
+        equityOrderMetadata: const EquityOrderMetadata(),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      expect(body.containsKey('equity_order_metadata'), isFalse);
+      expect(body['attached_order_configuration'], isNotNull);
+    });
   });
 
   group('Test Create Orders to Coinbase AT API Endpoints',
@@ -1306,6 +1415,47 @@ void main() {
       expect(previewOrderResponse.maxLeverage, isNull);
       expect(previewOrderResponse.orderTotal, Decimal.parse('10.00'));
     });
+
+    test('previews an equity order with equityOrderMetadata', () async {
+      final mockClient = MockClient();
+      final successResponse =
+          await getJsonFromFile('mocks/rest/orders/preview_order_success.json');
+
+      when(mockClient.post(any,
+              headers: anyNamed('headers'), body: anyNamed('body')))
+          .thenAnswer((_) async => http.Response(successResponse, 200));
+
+      final PreviewOrderResponse previewOrderResponse = await previewOrder(
+        client: mockClient,
+        credential: constants.credentials,
+        productId:
+            'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994',
+        side: OrderSide.buy,
+        orderConfiguration: {
+          'limit_limit_gtc': {
+            'base_size': '1',
+            'limit_price': '200.00',
+            'post_only': false,
+          }
+        },
+        equityOrderMetadata: const EquityOrderMetadata(
+          equityTradingSession: EquityTradingSession.preMarket,
+          displayedOrderConfig: DisplayedOrderConfig.limitGfd,
+        ),
+      );
+
+      final captured = verify(mockClient.post(any,
+              headers: anyNamed('headers'), body: captureAnyNamed('body')))
+          .captured
+          .single as String;
+      final body = jsonDecode(captured) as Map<String, dynamic>;
+
+      expect(body['equity_order_metadata'], {
+        'equity_trading_session': 'EQUITY_TRADING_SESSION_PRE_MARKET',
+        'displayed_order_config': 'LIMIT_GFD',
+      });
+      expect(previewOrderResponse.previewId, 'PREVIEW-ID-12345');
+    });
   });
 
   group('Preview Order Integration', () {
@@ -1326,6 +1476,53 @@ void main() {
       expect(previewOrderResponse.orderTotal!,
           greaterThanOrEqualTo(Decimal.parse('2.0')));
     }, skip: constants.ciSkip);
+
+    test('Create an equity limit order (integration)', skip: constants.skipDT,
+        () async {
+      // Fixed canonical product ID for AAPL, whose trading price is far above
+      // the $1.00 limit used here so the order stays resting until cancelled.
+      const aaplProductId =
+          'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994';
+      final product = await getProductAuthorized(
+        productId: aaplProductId,
+        credential: constants.credentials,
+      );
+      expect(product, isNotNull);
+      expect(ProductType.fromCB(product!.productType), ProductType.equity);
+      expect(product.equityProductDetails?.ticker, 'AAPL');
+      if (product.price != null) {
+        expect(product.price!, greaterThan(Decimal.parse('10.00')));
+      }
+
+      final clientOrderId =
+          'equity-test-${DateTime.now().millisecondsSinceEpoch}';
+      final result = await createLimitOrder(
+        clientOrderId: clientOrderId,
+        productId: aaplProductId,
+        side: OrderSide.buy,
+        baseSize: Decimal.one,
+        limitPrice: Decimal.parse('1.00'),
+        equityOrderMetadata: const EquityOrderMetadata(
+          equityTradingSession: EquityTradingSession.normal,
+          displayedOrderConfig: DisplayedOrderConfig.limitGfd,
+        ),
+        credential: constants.credentials,
+      );
+
+      if (result is OrderSuccess) {
+        addTearDown(() async {
+          await cancelOrders(
+            orderIds: [result.orderId],
+            credential: constants.credentials,
+          );
+        });
+      }
+
+      logger.info('Create Equity Limit Order Response: $result');
+
+      expect(result, isA<OrderSuccess>());
+      expect((result as OrderSuccess).orderId, isNotEmpty);
+    });
     test('Create order rejected - Duplicate Client Order ID', () async {
       final String mockResponse = await getJsonFromFile(
           'rest/orders/create_order_rejected_duplicate.json');

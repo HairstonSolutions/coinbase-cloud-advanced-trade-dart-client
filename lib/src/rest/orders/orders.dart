@@ -7,6 +7,7 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/error.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/edit_order_preview_response.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/create_order_result.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/edit_order_response.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/equity_order_metadata.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_side.dart';
@@ -282,6 +283,10 @@ Future<Order?> getOrder({
 /// [Decimal.toString], which never emits an exponent or a grouping separator.
 /// [attachedOrderConfiguration] - Optional attached TP/SL bracket order
 /// configuration (`trigger_bracket_gtc` only, with `baseSize` omitted).
+/// [equityOrderMetadata] - Optional equity-specific order instructions
+/// (trading session and time-in-force). For equity market orders, Coinbase
+/// supports `EQUITY_TRADING_SESSION_NORMAL` with `MARKET_GFD`, and attached
+/// orders are not supported.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -296,6 +301,7 @@ Future<CreateOrderResult> createMarketOrder({
   Decimal? quoteSize,
   Decimal? baseSize,
   OrderConfiguration? attachedOrderConfiguration,
+  EquityOrderMetadata? equityOrderMetadata,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
@@ -326,6 +332,7 @@ Future<CreateOrderResult> createMarketOrder({
     side: side,
     orderConfiguration: orderConfiguration,
     attachedOrderConfiguration: attachedOrderConfiguration,
+    equityOrderMetadata: equityOrderMetadata,
     credential: credential,
     isSandbox: isSandbox,
     client: client,
@@ -348,6 +355,10 @@ Future<CreateOrderResult> createMarketOrder({
 /// [postOnly] - Whether the order should be a post-only order.
 /// [attachedOrderConfiguration] - Optional attached TP/SL bracket order
 /// configuration (`trigger_bracket_gtc` only, with `baseSize` omitted).
+/// [equityOrderMetadata] - Optional equity-specific order instructions
+/// (trading session and time-in-force, e.g. `LIMIT_GFD` or `LIMIT_GTC`).
+/// Non-normal sessions require a positive whole-share [baseSize], and attached
+/// orders are not supported for equities.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -363,6 +374,7 @@ Future<CreateOrderResult> createLimitOrder({
   required Decimal limitPrice,
   bool postOnly = false,
   OrderConfiguration? attachedOrderConfiguration,
+  EquityOrderMetadata? equityOrderMetadata,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
@@ -382,6 +394,7 @@ Future<CreateOrderResult> createLimitOrder({
     side: side,
     orderConfiguration: orderConfiguration,
     attachedOrderConfiguration: attachedOrderConfiguration,
+    equityOrderMetadata: equityOrderMetadata,
     credential: credential,
     isSandbox: isSandbox,
     client: client,
@@ -572,11 +585,21 @@ Future<CreateOrderResult> _createOrder({
   required OrderSide side,
   required Map<String, dynamic> orderConfiguration,
   OrderConfiguration? attachedOrderConfiguration,
+  EquityOrderMetadata? equityOrderMetadata,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
   CoinbaseHttpOptions? options,
 }) async {
+  final equityMetadataMap = equityOrderMetadata?.toCBJson();
+  if (attachedOrderConfiguration != null &&
+      equityMetadataMap != null &&
+      equityMetadataMap.isNotEmpty) {
+    throw ArgumentError(
+      'Attached orders are not supported for equities.',
+    );
+  }
+
   final Map<String, dynamic> body = {
     'client_order_id': clientOrderId,
     'product_id': productId,
@@ -608,6 +631,10 @@ Future<CreateOrderResult> _createOrder({
       );
     }
     body['attached_order_configuration'] = attachedMap;
+  }
+
+  if (equityMetadataMap != null && equityMetadataMap.isNotEmpty) {
+    body['equity_order_metadata'] = equityMetadataMap;
   }
 
   http.Response response = await postAuthorized(
@@ -815,6 +842,11 @@ Future<EditOrderPreviewResponse> editOrderPreview({
 /// [productId] - The ID of the product to trade.
 /// [side] - The side of the order (BUY or SELL).
 /// [orderConfiguration] - The configuration of the order.
+/// [equityOrderMetadata] - Optional equity-specific order instructions
+/// (trading session and time-in-force). Although documented in Coinbase's
+/// OpenAPI schema, the live API may return HTTP 403 (`PERMISSION_DENIED`:
+/// "API order preview is not available for equities products") for equity
+/// products.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -825,16 +857,24 @@ Future<PreviewOrderResponse> previewOrder({
   required String productId,
   required OrderSide side,
   required Map<String, dynamic> orderConfiguration,
+  EquityOrderMetadata? equityOrderMetadata,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
   CoinbaseHttpOptions? options,
 }) async {
-  final body = {
+  final Map<String, dynamic> body = {
     'product_id': productId,
     'side': side.toCB(),
     'order_configuration': orderConfiguration,
   };
+
+  if (equityOrderMetadata != null) {
+    final equityMetadataMap = equityOrderMetadata.toCBJson();
+    if (equityMetadataMap.isNotEmpty) {
+      body['equity_order_metadata'] = equityMetadataMap;
+    }
+  }
 
   http.Response response = await postAuthorized(
     '/orders/preview',

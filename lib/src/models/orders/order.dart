@@ -1,3 +1,4 @@
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/displayed_order_config.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_side.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_status.dart';
@@ -6,6 +7,7 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/product_t
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/reject_reason.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/time_in_force.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/trigger_status.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/products/equity_trading_session.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/services/tools.dart';
 import 'package:decimal/decimal.dart';
 
@@ -101,6 +103,12 @@ class Order {
   /// The configuration of an attached order (e.g. TP/SL bracket).
   final OrderConfiguration? attachedOrderConfiguration;
 
+  /// Displayed order configuration (equity time-in-force instruction).
+  final DisplayedOrderConfig? displayedOrderConfig;
+
+  /// Trading session in which an equity order is eligible to execute.
+  final EquityTradingSession? equityTradingSession;
+
   /// Order constructor
   Order(
       this.orderId,
@@ -132,7 +140,9 @@ class Order {
       this.cancelMessage,
       [this.originatingOrderId,
       this.attachedOrderId,
-      this.attachedOrderConfiguration]);
+      this.attachedOrderConfiguration,
+      this.displayedOrderConfig,
+      this.equityTradingSession]);
 
   /// Creates an Order from a JSON object.
   Order.fromJson(Map<String, dynamic> json)
@@ -171,7 +181,13 @@ class Order {
             : (json['attachedOrderConfiguration'] is Map<String, dynamic>
                 ? OrderConfiguration.fromJson(
                     json['attachedOrderConfiguration'] as Map<String, dynamic>)
-                : null);
+                : null),
+        displayedOrderConfig = json['displayedOrderConfig'] != null
+            ? DisplayedOrderConfig.fromCB(json['displayedOrderConfig'])
+            : null,
+        equityTradingSession = json['equityTradingSession'] != null
+            ? EquityTradingSession.fromCB(json['equityTradingSession'])
+            : null;
 
   /// Converts an Order to a JSON object.
   Map<String, dynamic> toJson() => {
@@ -207,6 +223,10 @@ class Order {
         if (attachedOrderId != null) 'attachedOrderId': attachedOrderId,
         if (attachedOrderConfiguration != null)
           'attachedOrderConfiguration': attachedOrderConfiguration,
+        if (displayedOrderConfig != null)
+          'displayedOrderConfig': displayedOrderConfig!.toCB(),
+        if (equityTradingSession != null)
+          'equityTradingSession': equityTradingSession!.toCB(),
       };
 
   /// Creates an Order from a Coinbase JSON object.
@@ -245,6 +265,12 @@ class Order {
                 null
             ? OrderConfiguration.fromCBJson(
                 json['attached_order_configuration'] as Map<String, dynamic>)
+            : null,
+        displayedOrderConfig = json['displayed_order_config'] != null
+            ? DisplayedOrderConfig.fromCB(json['displayed_order_config'])
+            : null,
+        equityTradingSession = json['equity_trading_session'] != null
+            ? EquityTradingSession.fromCB(json['equity_trading_session'])
             : null;
 
   /// Converts an Order to a Coinbase JSON object.
@@ -281,6 +307,10 @@ class Order {
         if (attachedOrderId != null) 'attached_order_id': attachedOrderId,
         if (attachedOrderConfiguration != null)
           'attached_order_configuration': attachedOrderConfiguration!.toCBMap(),
+        if (displayedOrderConfig != null)
+          'displayed_order_config': displayedOrderConfig!.toCB(),
+        if (equityTradingSession != null)
+          'equity_trading_session': equityTradingSession!.toCB(),
       };
 
   @override
@@ -302,7 +332,9 @@ class Order {
         'cancelMessage=$cancelMessage, '
         'originatingOrderId=$originatingOrderId, '
         'attachedOrderId=$attachedOrderId, '
-        'attachedOrderConfiguration=$attachedOrderConfiguration'
+        'attachedOrderConfiguration=$attachedOrderConfiguration, '
+        'displayedOrderConfig=$displayedOrderConfig, '
+        'equityTradingSession=$equityTradingSession'
         '}';
     return all;
   }
