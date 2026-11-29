@@ -7,6 +7,7 @@ export 'src/models/fee_tier.dart';
 export 'src/models/fill.dart';
 export 'src/models/goods_and_services_tax.dart';
 export 'src/models/key_permissions.dart';
+export 'src/models/orders/create_order_result.dart';
 export 'src/models/orders/edit_order_error.dart';
 export 'src/models/orders/edit_order_preview_response.dart';
 export 'src/models/orders/edit_order_response.dart';

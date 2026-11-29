@@ -520,7 +520,9 @@ Future<CreateOrderResult> createStopLimitOrderGTD({
 /// [Decimal.toString], which never emits an exponent or a grouping separator.
 /// [limitPrice] - The take-profit limit price at which the order should execute.
 /// [stopTriggerPrice] - The stop-loss trigger price level (in quote currency)
-/// where the position will be exited.
+/// where the position will be exited. When reached, Coinbase places a
+/// stop-limit order with a limit 5% below the trigger for sells (5% above for
+/// buys), so the stop loss will not fill past that band.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.

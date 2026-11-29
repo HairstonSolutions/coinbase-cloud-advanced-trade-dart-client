@@ -14,6 +14,10 @@ class TriggerBracketGTC {
 
   /// The price level (in quote currency) where the position will be exited
   /// (stop-loss trigger price).
+  ///
+  /// When this price is reached, Coinbase places a stop-limit order with a
+  /// limit 5% below the trigger for sells (5% above for buys), so the stop
+  /// loss will not fill past that band.
   final Decimal? stopTriggerPrice;
 
   /// Creates a [TriggerBracketGTC] order configuration.
