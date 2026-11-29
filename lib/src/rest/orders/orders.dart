@@ -10,6 +10,7 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/edit_orde
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_side.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_status.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/preview_order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/page.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/stop_direction.dart';
@@ -32,6 +33,7 @@ final Logger _logger = setupLogger('OrdersRest');
 /// of the Coinbase Advanced Trade API. It supports pagination using a cursor.
 ///
 /// [limit] - A limit on the number of orders to be returned.
+/// [orderStatus] - Only return orders with one of these [OrderStatus] values.
 /// [cursor] - A cursor for pagination.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
@@ -42,7 +44,7 @@ final Logger _logger = setupLogger('OrdersRest');
 Future<Page<Order>> getOrdersPage({
   int? limit = 1000,
   List<String>? productIds,
-  List<String>? orderStatus,
+  List<OrderStatus>? orderStatus,
   String? orderSide,
   String? orderType,
   String? orderPlacementSource,
@@ -65,7 +67,8 @@ Future<Page<Order>> getOrdersPage({
     queryParameters['product_ids'] = productIds;
   }
   if (orderStatus != null && orderStatus.isNotEmpty) {
-    queryParameters['order_status'] = orderStatus;
+    queryParameters['order_status'] =
+        orderStatus.map((status) => status.toCB()).toList();
   }
   if (orderSide != null) {
     queryParameters['order_side'] = orderSide;
@@ -146,6 +149,7 @@ Future<Page<Order>> getOrdersPage({
 /// cursor, so a final page that still carries a cursor ends the loop.
 ///
 /// [limit] - A limit on the number of orders to be returned.
+/// [orderStatus] - Only return orders with one of these [OrderStatus] values.
 /// [cursor] - A cursor for pagination.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
@@ -156,7 +160,7 @@ Future<Page<Order>> getOrdersPage({
 Future<List<Order>> getOrders({
   int? limit = 1000,
   List<String>? productIds,
-  List<String>? orderStatus,
+  List<OrderStatus>? orderStatus,
   String? orderSide,
   String? orderType,
   String? orderPlacementSource,

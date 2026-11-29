@@ -168,7 +168,7 @@ void main() async {
   try {
     List<Order> orders = await getOrders(
       productIds: ['BTC-USD'],
-      orderStatus: ['OPEN'],
+      orderStatus: [OrderStatus.open],
       credential: credential,
     );
     for (var order in orders) {
