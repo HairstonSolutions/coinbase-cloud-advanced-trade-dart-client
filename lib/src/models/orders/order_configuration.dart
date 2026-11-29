@@ -3,6 +3,8 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_con
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration/market_ioc.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration/stop_limit_gtc.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration/stop_limit_gtd.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration/trigger_bracket_gtc.dart';
+import 'package:decimal/decimal.dart';
 
 /// The configuration for an order.
 class OrderConfiguration {
@@ -21,9 +23,38 @@ class OrderConfiguration {
   /// A stop limit order that is good until a specific time.
   final StopLimitGTD? stopLimitGTD;
 
+  /// A bracket (Take Profit / Stop Loss) order that is good until canceled.
+  final TriggerBracketGTC? triggerBracketGTC;
+
   /// OrderConfiguration constructor
   OrderConfiguration(this.limitGTC, this.marketIOC, this.limitGTD,
-      this.stopLimitGTC, this.stopLimitGTD);
+      this.stopLimitGTC, this.stopLimitGTD,
+      [this.triggerBracketGTC]);
+
+  /// Creates an [OrderConfiguration] using named optional configurations.
+  OrderConfiguration.named({
+    this.limitGTC,
+    this.marketIOC,
+    this.limitGTD,
+    this.stopLimitGTC,
+    this.stopLimitGTD,
+    this.triggerBracketGTC,
+  });
+
+  /// Creates an [OrderConfiguration] containing a [TriggerBracketGTC] order
+  /// configuration.
+  factory OrderConfiguration.triggerBracketGTC({
+    Decimal? baseSize,
+    Decimal? limitPrice,
+    Decimal? stopTriggerPrice,
+  }) =>
+      OrderConfiguration.named(
+        triggerBracketGTC: TriggerBracketGTC(
+          baseSize: baseSize,
+          limitPrice: limitPrice,
+          stopTriggerPrice: stopTriggerPrice,
+        ),
+      );
 
   /// Creates an OrderConfiguration from a JSON object.
   OrderConfiguration.fromJson(Map<String, dynamic> json)
@@ -33,7 +64,13 @@ class OrderConfiguration {
         stopLimitGTC =
             (json['stopLimitGTC'] != null) ? json['stopLimitGTC'] : null,
         stopLimitGTD =
-            (json['stopLimitGTD'] != null) ? json['stopLimitGTD'] : null;
+            (json['stopLimitGTD'] != null) ? json['stopLimitGTD'] : null,
+        triggerBracketGTC = json['triggerBracketGTC'] is TriggerBracketGTC
+            ? json['triggerBracketGTC'] as TriggerBracketGTC
+            : (json['triggerBracketGTC'] is Map<String, dynamic>
+                ? TriggerBracketGTC.fromJson(
+                    json['triggerBracketGTC'] as Map<String, dynamic>)
+                : null);
 
   /// Converts an OrderConfiguration to a JSON object.
   Map<String, dynamic> toJson() => {
@@ -42,6 +79,7 @@ class OrderConfiguration {
         'limitGTD': limitGTD?.toJson(),
         'stopLimitGTC': stopLimitGTC?.toJson(),
         'stopLimitGTD': stopLimitGTD?.toJson(),
+        'triggerBracketGTC': triggerBracketGTC?.toJson(),
       };
 
   /// Creates an OrderConfiguration from a Coinbase JSON object.
@@ -60,37 +98,55 @@ class OrderConfiguration {
             : null,
         stopLimitGTD = (json['stop_limit_stop_limit_gtd'] != null)
             ? StopLimitGTD.fromCBJson(json['stop_limit_stop_limit_gtd'])
+            : null,
+        triggerBracketGTC = (json['trigger_bracket_gtc'] != null)
+            ? TriggerBracketGTC.fromCBJson(json['trigger_bracket_gtc'])
             : null;
 
-  /// Converts an OrderConfiguration to a Coinbase JSON object.
-  Map<String, dynamic> toCBJson() {
+  /// Converts this [OrderConfiguration] to the inner Coinbase JSON map without
+  /// the outer `'order_configuration'` wrapper.
+  Map<String, dynamic> toCBMap() {
     Map<String, dynamic> config = {};
 
     if (marketIOC != null &&
         (marketIOC?.quoteSize != null || marketIOC?.baseSize != null)) {
       config.addAll({'market_market_ioc': marketIOC?.toCBJson()});
     }
-    if (limitGTC != null && (limitGTC?.baseSize != null)) {
+    if (limitGTC != null &&
+        (limitGTC?.baseSize != null || limitGTC?.limitPrice != null)) {
       config.addAll({'limit_limit_gtc': limitGTC?.toCBJson()});
     }
     if (limitGTD != null && (limitGTD?.baseSize != null)) {
       config.addAll({'limit_limit_gtd': limitGTD?.toCBJson()});
     }
-    if (stopLimitGTC != null && (stopLimitGTC?.baseSize != null)) {
+    if (stopLimitGTC != null &&
+        (stopLimitGTC?.baseSize != null ||
+            stopLimitGTC?.limitPrice != null ||
+            stopLimitGTC?.stopPrice != null)) {
       config.addAll({'stop_limit_stop_limit_gtc': stopLimitGTC?.toCBJson()});
     }
     if (stopLimitGTD != null && (stopLimitGTD?.baseSize != null)) {
       config.addAll({'stop_limit_stop_limit_gtd': stopLimitGTD?.toCBJson()});
     }
+    if (triggerBracketGTC != null &&
+        (triggerBracketGTC?.baseSize != null ||
+            triggerBracketGTC?.limitPrice != null ||
+            triggerBracketGTC?.stopTriggerPrice != null)) {
+      config.addAll({'trigger_bracket_gtc': triggerBracketGTC?.toCBJson()});
+    }
 
-    return {'order_configuration': config};
+    return config;
   }
+
+  /// Converts an OrderConfiguration to a Coinbase JSON object.
+  Map<String, dynamic> toCBJson() => {'order_configuration': toCBMap()};
 
   @override
   String toString() {
     String all = '{'
         'limitGTC=$limitGTC, marketIOC=$marketIOC, limitGTD=$limitGTD '
-        'stopLimitGTC=$stopLimitGTC, stopLimitGTD=$stopLimitGTD'
+        'stopLimitGTC=$stopLimitGTC, stopLimitGTD=$stopLimitGTD, '
+        'triggerBracketGTC=$triggerBracketGTC'
         '}';
     return all;
   }

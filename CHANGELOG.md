@@ -1,3 +1,11 @@
+# latest
+
+- Take Profit / Stop Loss (`trigger_bracket_gtc`) orders: `createTriggerBracketOrderGTC`,
+  attached TP/SL on order creation, and TP/SL fields on `editOrder` / `editOrderPreview`.
+  Fixes [#130](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/130).
+- `OrderSuccess`, `OrderRejected` and `OrderRejectReason` are now exported from `advanced_trade.dart`.
+- Add TP/SL example (`example/tp_sl_bracket_example.dart`).
+
 # 0.10.0
 
 **Breaking:** Monetary and quantity fields are now `Decimal` (from

@@ -18,6 +18,7 @@ export 'src/models/orders/order_configuration/limit_gtd.dart';
 export 'src/models/orders/order_configuration/market_ioc.dart';
 export 'src/models/orders/order_configuration/stop_limit_gtc.dart';
 export 'src/models/orders/order_configuration/stop_limit_gtd.dart';
+export 'src/models/orders/order_configuration/trigger_bracket_gtc.dart';
 export 'src/models/orders/order_side.dart';
 export 'src/models/orders/order_status.dart';
 export 'src/models/orders/order_type.dart';

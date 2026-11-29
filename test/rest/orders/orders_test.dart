@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:coinbase_cloud_advanced_trade_client/advanced_trade.dart';
-import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/create_order_result.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/preview_order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/stop_direction.dart';
 import 'package:http/http.dart' as http;
@@ -526,6 +525,127 @@ void main() {
       expect((result as OrderSuccess).orderId, isNotEmpty);
     });
 
+    test('Create a new trigger bracket GTC order (mocked)', () async {
+      final String mockResponse = await getJsonFromFile(
+          'rest/orders/create_trigger_bracket_order_success.json');
+
+      when(mockClient.post(any,
+              headers: anyNamed('headers'), body: anyNamed('body')))
+          .thenAnswer((_) async => http.Response(mockResponse, 200));
+
+      final result = await createTriggerBracketOrderGTC(
+        clientOrderId: 'client-bracket-123',
+        productId: 'BTC-USD',
+        side: OrderSide.sell,
+        baseSize: Decimal.parse('0.001'),
+        limitPrice: Decimal.parse('100000.50'),
+        stopTriggerPrice: Decimal.parse('80000.25'),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      expect(result, isA<OrderSuccess>());
+      final success = result as OrderSuccess;
+      expect(success.orderId, 'bracket-order-id-123');
+      expect(success.productId, 'BTC-USD');
+      expect(success.side, OrderSide.sell);
+      expect(success.clientOrderId, 'client-bracket-123');
+    });
+
+    test('Create a new trigger bracket GTC order rejected (mocked)', () async {
+      final String mockResponse = await getJsonFromFile(
+          'rest/orders/create_order_rejected_insufficient_funds.json');
+
+      when(mockClient.post(any,
+              headers: anyNamed('headers'), body: anyNamed('body')))
+          .thenAnswer((_) async => http.Response(mockResponse, 200));
+
+      final result = await createTriggerBracketOrderGTC(
+        clientOrderId: 'client-bracket-rejected',
+        productId: 'BTC-USD',
+        side: OrderSide.sell,
+        baseSize: Decimal.parse('0.001'),
+        limitPrice: Decimal.parse('100000.50'),
+        stopTriggerPrice: Decimal.parse('80000.25'),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      expect(result, isA<OrderRejected>());
+      expect((result as OrderRejected).reason,
+          OrderRejectReason.insufficientFunds);
+    });
+
+    test('Create a new trigger bracket GTC order (integration)',
+        skip: constants.skipDT, () async {
+      final clientOrderId = DateTime.now().millisecondsSinceEpoch.toString();
+      final result = await createTriggerBracketOrderGTC(
+        clientOrderId: clientOrderId,
+        productId: 'BTC-USD',
+        side: OrderSide.sell,
+        baseSize: Decimal.parse('0.00001'),
+        limitPrice: Decimal.parse('200000'),
+        stopTriggerPrice: Decimal.parse('10000'),
+        credential: constants.credentials,
+        isSandbox: false,
+      );
+
+      logger.info('Create Trigger Bracket GTC Order Result: $result');
+
+      expect(result, isA<OrderSuccess>());
+      expect((result as OrderSuccess).orderId, isNotEmpty);
+
+      final cancelResult = await cancelOrders(
+          orderIds: [result.orderId], credential: constants.credentials);
+      expect(cancelResult, isNotNull);
+      expect(cancelResult!.canceledOrderResults![0].success, isTrue);
+    });
+
+    test('Create limit order with attached TP/SL rejects non-null baseSize',
+        () async {
+      expect(
+        () async => await createLimitOrder(
+          clientOrderId: 'client-order-id',
+          productId: 'ETH-USDC',
+          side: OrderSide.buy,
+          baseSize: Decimal.parse('0.01'),
+          limitPrice: Decimal.parse('1500'),
+          attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+            baseSize: Decimal.parse('0.01'),
+            limitPrice: Decimal.parse('1600'),
+            stopTriggerPrice: Decimal.parse('1300'),
+          ),
+          credential: constants.credentials,
+          client: mockClient,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('Create limit order with attached non-bracket config throws',
+        () async {
+      expect(
+        () async => await createLimitOrder(
+          clientOrderId: 'client-order-id',
+          productId: 'ETH-USDC',
+          side: OrderSide.buy,
+          baseSize: Decimal.parse('0.01'),
+          limitPrice: Decimal.parse('1500'),
+          attachedOrderConfiguration: OrderConfiguration.named(
+            limitGTC: LimitGTC(
+              null,
+              Decimal.parse('0.01'),
+              Decimal.parse('1600'),
+              false,
+            ),
+          ),
+          credential: constants.credentials,
+          client: mockClient,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('closePosition does not log response body at INFO level', () async {
       Logger.root.level = Level.INFO;
       final List<LogRecord> logs = [];
@@ -695,6 +815,135 @@ void main() {
 
       expect(configuration['base_size'], '1000000000000000000000');
       expect(configuration['limit_price'], '0.00001234');
+    });
+
+    test(
+        'createTriggerBracketOrderGTC sends base_size, limit_price and stop_trigger_price as strings',
+        () async {
+      await createTriggerBracketOrderGTC(
+        clientOrderId: 'client-bracket-id',
+        productId: 'BTC-USD',
+        side: OrderSide.sell,
+        baseSize: Decimal.parse('0.00000001'),
+        limitPrice: Decimal.parse('100000.50'),
+        stopTriggerPrice: Decimal.parse('80000.25'),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      expect(body['client_order_id'], 'client-bracket-id');
+      expect(body['product_id'], 'BTC-USD');
+      expect(body['side'], 'SELL');
+      expect(body.containsKey('attached_order_configuration'), isFalse);
+
+      final configuration = body['order_configuration']['trigger_bracket_gtc']
+          as Map<String, dynamic>;
+      expect(configuration['base_size'], '0.00000001');
+      expect(configuration['limit_price'], '100000.5');
+      expect(configuration['stop_trigger_price'], '80000.25');
+    });
+
+    test(
+        'createLimitOrder with attachedOrderConfiguration serializes trigger_bracket_gtc without base_size',
+        () async {
+      await createLimitOrder(
+        clientOrderId: 'client-attached-id',
+        productId: 'ETH-USDC',
+        side: OrderSide.buy,
+        baseSize: Decimal.parse('0.01'),
+        limitPrice: Decimal.parse('1500.00'),
+        attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+          limitPrice: Decimal.parse('1600.50'),
+          stopTriggerPrice: Decimal.parse('1300.25'),
+        ),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      final attached = body['attached_order_configuration']
+          ['trigger_bracket_gtc'] as Map<String, dynamic>;
+      expect(attached.containsKey('base_size'), isFalse);
+      expect(attached['limit_price'], '1600.5');
+      expect(attached['stop_trigger_price'], '1300.25');
+    });
+
+    test('createMarketOrder supports attachedOrderConfiguration', () async {
+      await createMarketOrder(
+        clientOrderId: 'client-market-attached',
+        productId: 'ETH-USDC',
+        side: OrderSide.buy,
+        quoteSize: Decimal.parse('100'),
+        attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+          limitPrice: Decimal.parse('1600'),
+          stopTriggerPrice: Decimal.parse('1300'),
+        ),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      final attached = body['attached_order_configuration']
+          ['trigger_bracket_gtc'] as Map<String, dynamic>;
+      expect(attached.containsKey('base_size'), isFalse);
+      expect(attached['limit_price'], '1600');
+      expect(attached['stop_trigger_price'], '1300');
+    });
+
+    test('createStopLimitOrderGTC supports attachedOrderConfiguration',
+        () async {
+      await createStopLimitOrderGTC(
+        clientOrderId: 'client-sl-gtc-attached',
+        productId: 'BTC-USD',
+        side: OrderSide.buy,
+        baseSize: Decimal.parse('0.01'),
+        limitPrice: Decimal.parse('90000'),
+        stopPrice: Decimal.parse('89500'),
+        stopDirection: StopDirection.stopDirectionStopUp,
+        attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+          limitPrice: Decimal.parse('95000'),
+          stopTriggerPrice: Decimal.parse('85000'),
+        ),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      final attached = body['attached_order_configuration']
+          ['trigger_bracket_gtc'] as Map<String, dynamic>;
+      expect(attached.containsKey('base_size'), isFalse);
+      expect(attached['limit_price'], '95000');
+      expect(attached['stop_trigger_price'], '85000');
+    });
+
+    test('createStopLimitOrderGTD supports attachedOrderConfiguration',
+        () async {
+      final endTime = DateTime.utc(2030, 1, 1);
+
+      await createStopLimitOrderGTD(
+        clientOrderId: 'client-sl-gtd-attached',
+        productId: 'BTC-USD',
+        side: OrderSide.buy,
+        baseSize: Decimal.parse('0.01'),
+        limitPrice: Decimal.parse('90000'),
+        stopPrice: Decimal.parse('89500'),
+        stopDirection: StopDirection.stopDirectionStopUp,
+        endTime: endTime,
+        attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+          limitPrice: Decimal.parse('95000'),
+          stopTriggerPrice: Decimal.parse('85000'),
+        ),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      final attached = body['attached_order_configuration']
+          ['trigger_bracket_gtc'] as Map<String, dynamic>;
+      expect(attached.containsKey('base_size'), isFalse);
+      expect(attached['limit_price'], '95000');
+      expect(attached['stop_trigger_price'], '85000');
     });
   });
 

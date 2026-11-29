@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:coinbase_cloud_advanced_trade_client/advanced_trade.dart';
-import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/create_order_result.dart';
 import 'package:decimal/decimal.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

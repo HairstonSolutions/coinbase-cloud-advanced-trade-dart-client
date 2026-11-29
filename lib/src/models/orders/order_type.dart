@@ -13,7 +13,10 @@ enum OrderType {
   stop('STOP'),
 
   /// A stop-limit order.
-  stopLimit('STOP_LIMIT');
+  stopLimit('STOP_LIMIT'),
+
+  /// A bracket (Take Profit / Stop Loss) order.
+  bracket('BRACKET');
 
   const OrderType(this.value);
 

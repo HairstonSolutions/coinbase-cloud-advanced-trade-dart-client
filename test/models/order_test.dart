@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration/trigger_bracket_gtc.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_side.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/product_type.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/reject_reason.dart';
@@ -186,6 +188,146 @@ void main() {
       expect(deserializedOrder.orderConfiguration?.limitGTD, null);
       expect(deserializedOrder.orderConfiguration?.stopLimitGTC, null);
       expect(deserializedOrder.orderConfiguration?.stopLimitGTD, null);
+      expect(deserializedOrder.orderConfiguration?.triggerBracketGTC, null);
+    });
+
+    test('TriggerBracketGTC parses, serializes, and formats toString', () {
+      final config = TriggerBracketGTC.fromCBJson({
+        'base_size': '0.00100000',
+        'limit_price': '100000.50',
+        'stop_trigger_price': '80000.25',
+      });
+
+      expect(config.baseSize, Decimal.parse('0.001'));
+      expect(config.limitPrice, Decimal.parse('100000.50'));
+      expect(config.stopTriggerPrice, Decimal.parse('80000.25'));
+
+      final cbJson = config.toCBJson();
+      expect(cbJson['base_size'], '0.001');
+      expect(cbJson['limit_price'], '100000.5');
+      expect(cbJson['stop_trigger_price'], '80000.25');
+
+      final roundTripped = TriggerBracketGTC.fromJson(config.toJson());
+      expect(roundTripped.baseSize, config.baseSize);
+      expect(roundTripped.limitPrice, config.limitPrice);
+      expect(roundTripped.stopTriggerPrice, config.stopTriggerPrice);
+
+      expect(config.toString(), contains('baseSize=0.001'));
+      expect(config.toString(), contains('limitPrice=100000.5'));
+      expect(config.toString(), contains('stopTriggerPrice=80000.25'));
+    });
+
+    test('TriggerBracketGTC omits base_size in toCBJson when null', () {
+      final attached = TriggerBracketGTC(
+        limitPrice: Decimal.parse('1600.50'),
+        stopTriggerPrice: Decimal.parse('1300.25'),
+      );
+
+      final cbJson = attached.toCBJson();
+      expect(cbJson.containsKey('base_size'), isFalse);
+      expect(cbJson['limit_price'], '1600.5');
+      expect(cbJson['stop_trigger_price'], '1300.25');
+    });
+
+    test('OrderConfiguration parses and serializes trigger_bracket_gtc', () {
+      final config = OrderConfiguration.triggerBracketGTC(
+        baseSize: Decimal.parse('0.001'),
+        limitPrice: Decimal.parse('100000.50'),
+        stopTriggerPrice: Decimal.parse('80000.25'),
+      );
+
+      expect(config.toCBMap(), {
+        'trigger_bracket_gtc': {
+          'base_size': '0.001',
+          'limit_price': '100000.5',
+          'stop_trigger_price': '80000.25',
+        },
+      });
+      expect(config.toCBJson(), {
+        'order_configuration': {
+          'trigger_bracket_gtc': {
+            'base_size': '0.001',
+            'limit_price': '100000.5',
+            'stop_trigger_price': '80000.25',
+          },
+        },
+      });
+
+      final fromJson = OrderConfiguration.fromJson(config.toJson());
+      expect(fromJson.triggerBracketGTC?.baseSize, Decimal.parse('0.001'));
+      expect(
+          fromJson.triggerBracketGTC?.limitPrice, Decimal.parse('100000.50'));
+      expect(fromJson.triggerBracketGTC?.stopTriggerPrice,
+          Decimal.parse('80000.25'));
+      expect(config.toString(), contains('triggerBracketGTC='));
+    });
+
+    test('Example Bracket Order JSON Import Object conversion', () async {
+      final bracketOrderJson =
+          await getJsonFromFile('models/examples/bracket-order.json');
+      final jsonAsMap = jsonDecode(bracketOrderJson) as Map<String, dynamic>;
+      final bracketOrder = Order.fromCBJson(jsonAsMap);
+
+      logger.info('Bracket Order Object: $bracketOrder');
+
+      expect(bracketOrder.orderId, '33333333-3333-3333-3333-333333333333');
+      expect(bracketOrder.orderType, OrderType.bracket);
+      expect(OrderType.bracket.toCB(), 'BRACKET');
+      expect(bracketOrder.side, OrderSide.sell);
+      expect(bracketOrder.originatingOrderId,
+          '11111111-1111-1111-1111-111111111111');
+      expect(bracketOrder.orderConfiguration?.triggerBracketGTC?.baseSize,
+          Decimal.parse('0.001'));
+      expect(bracketOrder.orderConfiguration?.triggerBracketGTC?.limitPrice,
+          Decimal.parse('100000.50'));
+      expect(
+          bracketOrder.orderConfiguration?.triggerBracketGTC?.stopTriggerPrice,
+          Decimal.parse('80000.25'));
+    });
+
+    test('Order parses attached_order_configuration and attached_order_id', () {
+      final order = Order.fromCBJson({
+        'order_id': 'parent-order-1',
+        'product_id': 'ETH-USDC',
+        'user_id': 'user-1',
+        'order_configuration': {
+          'limit_limit_gtc': {
+            'base_size': '0.01',
+            'limit_price': '1500',
+            'post_only': false,
+          },
+        },
+        'attached_order_id': 'attached-order-1',
+        'attached_order_configuration': {
+          'trigger_bracket_gtc': {
+            'limit_price': '1600',
+            'stop_trigger_price': '1300',
+          },
+        },
+        'side': 'BUY',
+        'client_order_id': 'client-1',
+        'status': 'OPEN',
+        'time_in_force': 'GOOD_UNTIL_CANCELLED',
+        'created_time': '2024-05-31T09:59:59Z',
+        'order_type': 'LIMIT',
+      });
+
+      expect(order.attachedOrderId, 'attached-order-1');
+      expect(order.attachedOrderConfiguration?.triggerBracketGTC?.baseSize,
+          isNull);
+      expect(order.attachedOrderConfiguration?.triggerBracketGTC?.limitPrice,
+          Decimal.parse('1600'));
+      expect(
+          order.attachedOrderConfiguration?.triggerBracketGTC?.stopTriggerPrice,
+          Decimal.parse('1300'));
+      expect(order.toCBJson()['attached_order_configuration'], {
+        'trigger_bracket_gtc': {
+          'limit_price': '1600',
+          'stop_trigger_price': '1300',
+        },
+      });
+      expect(order.toString(), contains('attachedOrderId=attached-order-1'));
+      expect(order.toString(), contains('attachedOrderConfiguration='));
     });
   });
 }

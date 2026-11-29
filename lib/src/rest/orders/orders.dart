@@ -8,6 +8,7 @@ import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/edit_orde
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/create_order_result.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/edit_order_response.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order.dart';
+import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_configuration.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/order_side.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/orders/preview_order.dart';
 import 'package:coinbase_cloud_advanced_trade_client/src/models/page.dart';
@@ -275,6 +276,8 @@ Future<Order?> getOrder({
 /// [baseSize] - The amount of base currency to buy on a BUY order, or the
 /// amount of quote currency to receive on a SELL order. Serialized with
 /// [Decimal.toString], which never emits an exponent or a grouping separator.
+/// [attachedOrderConfiguration] - Optional attached TP/SL bracket order
+/// configuration (`trigger_bracket_gtc` only, with `baseSize` omitted).
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -288,6 +291,7 @@ Future<CreateOrderResult> createMarketOrder({
   required OrderSide side,
   Decimal? quoteSize,
   Decimal? baseSize,
+  OrderConfiguration? attachedOrderConfiguration,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
@@ -317,6 +321,7 @@ Future<CreateOrderResult> createMarketOrder({
     productId: productId,
     side: side,
     orderConfiguration: orderConfiguration,
+    attachedOrderConfiguration: attachedOrderConfiguration,
     credential: credential,
     isSandbox: isSandbox,
     client: client,
@@ -337,6 +342,8 @@ Future<CreateOrderResult> createMarketOrder({
 /// [baseSize] - The amount of base currency to buy or sell.
 /// [limitPrice] - The price at which to buy or sell the base currency.
 /// [postOnly] - Whether the order should be a post-only order.
+/// [attachedOrderConfiguration] - Optional attached TP/SL bracket order
+/// configuration (`trigger_bracket_gtc` only, with `baseSize` omitted).
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -351,6 +358,7 @@ Future<CreateOrderResult> createLimitOrder({
   required Decimal baseSize,
   required Decimal limitPrice,
   bool postOnly = false,
+  OrderConfiguration? attachedOrderConfiguration,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
@@ -369,6 +377,7 @@ Future<CreateOrderResult> createLimitOrder({
     productId: productId,
     side: side,
     orderConfiguration: orderConfiguration,
+    attachedOrderConfiguration: attachedOrderConfiguration,
     credential: credential,
     isSandbox: isSandbox,
     client: client,
@@ -389,6 +398,8 @@ Future<CreateOrderResult> createLimitOrder({
 /// [limitPrice] - The price at which to buy or sell the base currency.
 /// [stopPrice] - The price at which the order should be triggered.
 /// [stopDirection] - The direction of the stop price (ABOVE or BELOW).
+/// [attachedOrderConfiguration] - Optional attached TP/SL bracket order
+/// configuration (`trigger_bracket_gtc` only, with `baseSize` omitted).
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -404,6 +415,7 @@ Future<CreateOrderResult> createStopLimitOrderGTC({
   required Decimal limitPrice,
   required Decimal stopPrice,
   required StopDirection stopDirection,
+  OrderConfiguration? attachedOrderConfiguration,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
@@ -423,6 +435,7 @@ Future<CreateOrderResult> createStopLimitOrderGTC({
     productId: productId,
     side: side,
     orderConfiguration: orderConfiguration,
+    attachedOrderConfiguration: attachedOrderConfiguration,
     credential: credential,
     isSandbox: isSandbox,
     client: client,
@@ -445,6 +458,8 @@ Future<CreateOrderResult> createStopLimitOrderGTC({
 /// [stopPrice] - The price at which the order should be triggered.
 /// [stopDirection] - The direction of the stop price (ABOVE or BELOW).
 /// [endTime] - The time at which the order should be cancelled if it is not filled.
+/// [attachedOrderConfiguration] - Optional attached TP/SL bracket order
+/// configuration (`trigger_bracket_gtc` only, with `baseSize` omitted).
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -461,6 +476,7 @@ Future<CreateOrderResult> createStopLimitOrderGTD({
   required Decimal stopPrice,
   required StopDirection stopDirection,
   required DateTime endTime,
+  OrderConfiguration? attachedOrderConfiguration,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
@@ -481,6 +497,64 @@ Future<CreateOrderResult> createStopLimitOrderGTD({
     productId: productId,
     side: side,
     orderConfiguration: orderConfiguration,
+    attachedOrderConfiguration: attachedOrderConfiguration,
+    credential: credential,
+    isSandbox: isSandbox,
+    client: client,
+    options: options,
+  );
+}
+
+/// Creates a trigger bracket (Take Profit / Stop Loss) order. GTC: Good Till Cancelled.
+/// A Limit Order to buy or sell a specified quantity of an Asset at a specified
+/// price, with stop trigger order parameters embedded in the order.
+/// If posted, the Order will remain on the Order Book until canceled.
+///
+/// POST /v3/brokerage/orders
+/// https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/orders/create-order
+///
+/// [clientOrderId] - A unique ID for the order, generated by the client.
+/// [productId] - The ID of the product to trade.
+/// [side] - The side of the order (BUY or SELL).
+/// [baseSize] - The amount of base currency to buy or sell. Serialized with
+/// [Decimal.toString], which never emits an exponent or a grouping separator.
+/// [limitPrice] - The take-profit limit price at which the order should execute.
+/// [stopTriggerPrice] - The stop-loss trigger price level (in quote currency)
+/// where the position will be exited. When reached, Coinbase places a
+/// stop-limit order with a limit 5% below the trigger for sells (5% above for
+/// buys), so the stop loss will not fill past that band.
+/// [credential] - The user's API credentials.
+/// [options] - Optional HTTP options such as a custom base URL, timeout,
+/// and http client.
+/// [isSandbox] - Whether to use the sandbox environment.
+///
+/// Returns a [CreateOrderResult] representing either an [OrderSuccess] or an
+/// [OrderRejected] response.
+Future<CreateOrderResult> createTriggerBracketOrderGTC({
+  required String clientOrderId,
+  required String productId,
+  required OrderSide side,
+  required Decimal baseSize,
+  required Decimal limitPrice,
+  required Decimal stopTriggerPrice,
+  required Credential credential,
+  bool isSandbox = false,
+  Client? client,
+  CoinbaseHttpOptions? options,
+}) async {
+  final orderConfiguration = {
+    'trigger_bracket_gtc': {
+      'base_size': baseSize.toString(),
+      'limit_price': limitPrice.toString(),
+      'stop_trigger_price': stopTriggerPrice.toString(),
+    },
+  };
+
+  return _createOrder(
+    clientOrderId: clientOrderId,
+    productId: productId,
+    side: side,
+    orderConfiguration: orderConfiguration,
     credential: credential,
     isSandbox: isSandbox,
     client: client,
@@ -493,17 +567,44 @@ Future<CreateOrderResult> _createOrder({
   required String productId,
   required OrderSide side,
   required Map<String, dynamic> orderConfiguration,
+  OrderConfiguration? attachedOrderConfiguration,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
   CoinbaseHttpOptions? options,
 }) async {
-  final body = {
+  final Map<String, dynamic> body = {
     'client_order_id': clientOrderId,
     'product_id': productId,
     'side': side.toCB(),
     'order_configuration': orderConfiguration,
   };
+
+  if (attachedOrderConfiguration != null) {
+    final hasOtherConfig = attachedOrderConfiguration.limitGTC != null ||
+        attachedOrderConfiguration.marketIOC != null ||
+        attachedOrderConfiguration.limitGTD != null ||
+        attachedOrderConfiguration.stopLimitGTC != null ||
+        attachedOrderConfiguration.stopLimitGTD != null;
+    final bracket = attachedOrderConfiguration.triggerBracketGTC;
+    if (bracket == null || hasOtherConfig) {
+      throw ArgumentError(
+        'Only triggerBracketGTC is eligible for attachedOrderConfiguration on order creation.',
+      );
+    }
+    if (bracket.baseSize != null) {
+      throw ArgumentError(
+        'baseSize must be omitted for attachedOrderConfiguration because the attached order inherits the parent order size.',
+      );
+    }
+    final attachedMap = attachedOrderConfiguration.toCBMap();
+    if (attachedMap.isEmpty) {
+      throw ArgumentError(
+        'attachedOrderConfiguration must contain a valid triggerBracketGTC configuration.',
+      );
+    }
+    body['attached_order_configuration'] = attachedMap;
+  }
 
   http.Response response = await postAuthorized(
     '/orders',
@@ -533,6 +634,43 @@ Future<CreateOrderResult> _createOrder({
   }
 }
 
+Map<String, dynamic> _buildEditOrderBody({
+  required String orderId,
+  required Decimal price,
+  required Decimal size,
+  Decimal? stopPrice,
+  OrderConfiguration? attachedOrderConfiguration,
+  bool? cancelAttachedOrder,
+  Decimal? averageEntryPrice,
+}) {
+  final Map<String, dynamic> body = {
+    'order_id': orderId,
+    'price': price.toString(),
+    'size': size.toString(),
+  };
+
+  if (stopPrice != null) {
+    body['stop_price'] = stopPrice.toString();
+  }
+  if (attachedOrderConfiguration != null) {
+    final attachedMap = attachedOrderConfiguration.toCBMap();
+    if (attachedMap.isEmpty) {
+      throw ArgumentError(
+        'attachedOrderConfiguration must contain a valid order configuration.',
+      );
+    }
+    body['attached_order_configuration'] = attachedMap;
+  }
+  if (cancelAttachedOrder != null) {
+    body['cancel_attached_order'] = cancelAttachedOrder;
+  }
+  if (averageEntryPrice != null) {
+    body['average_entry_price'] = averageEntryPrice.toString();
+  }
+
+  return body;
+}
+
 /// Edit an order.
 ///
 /// POST /v3/brokerage/orders/edit
@@ -541,6 +679,14 @@ Future<CreateOrderResult> _createOrder({
 /// [orderId] - The ID of the order to edit.
 /// [price] - The new price for the order.
 /// [size] - The new size for the order.
+/// [stopPrice] - The updated stop price of the order. Only applicable for
+/// editing TP/SL or SL orders.
+/// [attachedOrderConfiguration] - Optional updated configuration of an attached
+/// order (`triggerBracketGTC`, `limitGTC`, or `stopLimitGTC`).
+/// [cancelAttachedOrder] - When `true`, drops both legs of an attached TP/SL
+/// order so the order becomes a simple limit order.
+/// [averageEntryPrice] - The average entry price of the position, used for
+/// estimated PnL.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -551,16 +697,24 @@ Future<EditOrderResponse> editOrder({
   required String orderId,
   required Decimal price,
   required Decimal size,
+  Decimal? stopPrice,
+  OrderConfiguration? attachedOrderConfiguration,
+  bool? cancelAttachedOrder,
+  Decimal? averageEntryPrice,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
   CoinbaseHttpOptions? options,
 }) async {
-  final body = {
-    'order_id': orderId,
-    'price': price.toString(),
-    'size': size.toString(),
-  };
+  final body = _buildEditOrderBody(
+    orderId: orderId,
+    price: price,
+    size: size,
+    stopPrice: stopPrice,
+    attachedOrderConfiguration: attachedOrderConfiguration,
+    cancelAttachedOrder: cancelAttachedOrder,
+    averageEntryPrice: averageEntryPrice,
+  );
 
   http.Response response = await postAuthorized(
     '/orders/edit',
@@ -591,6 +745,14 @@ Future<EditOrderResponse> editOrder({
 /// [orderId] - The ID of the order to edit.
 /// [price] - The new price for the order.
 /// [size] - The new size for the order.
+/// [stopPrice] - The updated stop price of the order. Only applicable for
+/// editing TP/SL or SL orders.
+/// [attachedOrderConfiguration] - Optional updated configuration of an attached
+/// order (`triggerBracketGTC`, `limitGTC`, or `stopLimitGTC`).
+/// [cancelAttachedOrder] - When `true`, drops both legs of an attached TP/SL
+/// order so the order becomes a simple limit order.
+/// [averageEntryPrice] - The average entry price of the position, used for
+/// estimated PnL.
 /// [credential] - The user's API credentials.
 /// [options] - Optional HTTP options such as a custom base URL, timeout,
 /// and http client.
@@ -601,16 +763,24 @@ Future<EditOrderPreviewResponse> editOrderPreview({
   required String orderId,
   required Decimal price,
   required Decimal size,
+  Decimal? stopPrice,
+  OrderConfiguration? attachedOrderConfiguration,
+  bool? cancelAttachedOrder,
+  Decimal? averageEntryPrice,
   required Credential credential,
   bool isSandbox = false,
   Client? client,
   CoinbaseHttpOptions? options,
 }) async {
-  final body = {
-    'order_id': orderId,
-    'price': price.toString(),
-    'size': size.toString(),
-  };
+  final body = _buildEditOrderBody(
+    orderId: orderId,
+    price: price,
+    size: size,
+    stopPrice: stopPrice,
+    attachedOrderConfiguration: attachedOrderConfiguration,
+    cancelAttachedOrder: cancelAttachedOrder,
+    averageEntryPrice: averageEntryPrice,
+  );
 
   http.Response response = await postAuthorized(
     '/orders/edit_preview',

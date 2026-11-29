@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "success_response": {
+    "order_id": "bracket-order-id-123",
+    "product_id": "BTC-USD",
+    "side": "SELL",
+    "client_order_id": "client-bracket-123"
+  },
+  "order_configuration": {
+    "trigger_bracket_gtc": {
+      "base_size": "0.001",
+      "limit_price": "100000.50",
+      "stop_trigger_price": "80000.25"
+    }
+  }
+}
