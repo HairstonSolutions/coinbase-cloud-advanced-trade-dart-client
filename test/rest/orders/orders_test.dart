@@ -321,13 +321,16 @@ void main() {
 
     test('Get Orders filtered by OrderStatus', () async {
       const statuses = [OrderStatus.filled, OrderStatus.cancelled];
-      List<Order> orders = await getOrders(
+      Page<Order> page = await getOrdersPage(
+          limit: 10,
           orderStatus: statuses,
           credential: constants.credentials,
           isSandbox: false);
-      logger.info('Filtered orders: $orders');
+      logger.info('Filtered orders: ${page.items}');
 
-      expect(orders.every((order) => statuses.contains(order.status)), isTrue);
+      expect(page.items, isNotEmpty);
+      expect(
+          page.items.every((order) => statuses.contains(order.status)), isTrue);
     });
   });
 
