@@ -7,6 +7,16 @@ final Map<String, String> envVars = Platform.environment;
 final String? apiKeyName = envVars['COINBASE_API_KEY_NAME'];
 final String? privateKeyPEM = envVars['COINBASE_PRIVATE_KEY'];
 
+const Set<String> _knownValueFlags = {
+  'side',
+  'shares',
+  'notional',
+  'limit',
+  'tif',
+  'session',
+  'product-id',
+};
+
 // Equity (Stock) order example.
 //
 // Coinbase equity orders require the canonical `product_id` returned by the
@@ -50,18 +60,13 @@ final String? privateKeyPEM = envVars['COINBASE_PRIVATE_KEY'];
 // Set COINBASE_API_KEY_NAME and COINBASE_PRIVATE_KEY to query authorized
 // product details and to place orders with --place.
 void main(List<String> args) async {
-  if (args.contains('--help') || args.contains('-h')) {
+  final parsed = _parseArgs(args);
+  if (parsed.showHelp) {
     _printUsage();
     return;
   }
 
-  final place = args.contains('--place');
-  final positional = args.where((a) => !a.startsWith('--')).toList();
-  if (positional.isEmpty) {
-    _printUsage();
-    exit(64);
-  }
-
+  final place = parsed.place;
   final hasCredentials = apiKeyName != null && privateKeyPEM != null;
   if (place && !hasCredentials) {
     stderr.writeln(
@@ -70,21 +75,15 @@ void main(List<String> args) async {
     exit(1);
   }
 
-  String? flag(String name) {
-    final prefix = '--$name=';
-    final match = args.where((a) => a.startsWith(prefix));
-    return match.isEmpty ? null : match.first.substring(prefix.length);
-  }
-
-  final ticker = positional[0].toUpperCase();
-  final sideArg = (flag('side') ?? 'buy').toLowerCase();
+  final ticker = parsed.ticker;
+  final sideArg = (parsed.values['side'] ?? 'buy').toLowerCase();
   final side = switch (sideArg) {
     'buy' => OrderSide.buy,
     'sell' => OrderSide.sell,
     _ => _failUsage('Unsupported --side="$sideArg". Use buy or sell.'),
   };
 
-  final sessionArg = (flag('session') ?? 'normal').toLowerCase();
+  final sessionArg = (parsed.values['session'] ?? 'normal').toLowerCase();
   final session = switch (sessionArg) {
     'normal' => EquityTradingSession.normal,
     'pre_market' => EquityTradingSession.preMarket,
@@ -96,11 +95,11 @@ void main(List<String> args) async {
           'after_hours, overnight, or multi_session.'),
   };
 
-  final sharesFlag = flag('shares');
-  final notionalFlag = flag('notional');
-  final limitFlag = flag('limit');
-  final tifFlag = flag('tif')?.toLowerCase();
-  final knownProductId = flag('product-id');
+  final sharesFlag = parsed.values['shares'];
+  final notionalFlag = parsed.values['notional'];
+  final limitFlag = parsed.values['limit'];
+  final tifFlag = parsed.values['tif']?.toLowerCase();
+  final knownProductId = parsed.values['product-id'];
 
   if (sharesFlag != null && notionalFlag != null) {
     _failUsage('Provide either --shares or --notional, not both.');
@@ -170,6 +169,21 @@ void main(List<String> args) async {
       stderr.writeln('Equity product $knownProductId not found.');
       exit(1);
     }
+    if (ProductType.fromCB(loaded.productType) != ProductType.equity) {
+      stderr.writeln(
+          'Product $knownProductId has product_type=${loaded.productType}, '
+          'expected EQUITY.');
+      exit(1);
+    }
+    final loadedTicker =
+        (loaded.equityProductDetails?.ticker ?? loaded.baseCurrencyId)
+            ?.toUpperCase();
+    if (loadedTicker != ticker) {
+      stderr.writeln(
+          'Product $knownProductId is ticker ${loadedTicker ?? 'unknown'}, '
+          'which does not match requested ticker $ticker.');
+      exit(1);
+    }
     product = loaded;
   } else {
     print('Looking up canonical product_id for equity ticker $ticker...');
@@ -199,29 +213,103 @@ void main(List<String> args) async {
         'buyNotional=${flags.buyNotional}');
   }
 
+  // 2. Validate equity tradability, side eligibility, and sizing flags.
   if (details?.tradingHalted == true) {
-    stderr.writeln('Warning: trading is currently halted for $ticker.');
+    stderr.writeln('Refusing order: trading is currently halted for $ticker.');
+    exit(1);
   }
   if (flags?.tradable == false) {
-    stderr.writeln('Warning: $ticker is marked not tradable.');
+    stderr.writeln('Refusing order: $ticker is not tradable.');
+    exit(1);
+  }
+  if (side == OrderSide.buy && details?.liquidateOnly == true) {
+    stderr.writeln(
+        'Refusing order: $ticker is liquidate-only (buy orders disabled).');
+    exit(1);
+  }
+  if (side == OrderSide.buy && flags?.buyEnabled == false) {
+    stderr.writeln('Refusing order: buy orders are disabled for $ticker.');
+    exit(1);
+  }
+  if (side == OrderSide.sell && flags?.sellEnabled == false) {
+    stderr.writeln('Refusing order: sell orders are disabled for $ticker.');
+    exit(1);
   }
 
-  // 2. Respect product increments and construct equity_order_metadata.
-  final priceScale = (product.priceIncrement ?? product.quoteIncrement)?.scale;
-  final baseScale = product.baseIncrement?.scale;
+  if (quoteSize != null) {
+    if (details?.fractionable == false) {
+      stderr.writeln(
+          'Refusing order: $ticker is not fractionable (notional orders '
+          'unsupported).');
+      exit(1);
+    }
+    if (side == OrderSide.buy && flags?.buyNotional == false) {
+      stderr.writeln(
+          'Refusing order: notional buy orders are disabled for $ticker.');
+      exit(1);
+    }
+    if (side == OrderSide.sell && flags?.sellNotional == false) {
+      stderr.writeln(
+          'Refusing order: notional sell orders are disabled for $ticker.');
+      exit(1);
+    }
+  } else if (baseSize != null && !baseSize.isInteger) {
+    if (details?.fractionable == false) {
+      stderr.writeln(
+          'Refusing order: $ticker does not support fractional shares.');
+      exit(1);
+    }
+    if (side == OrderSide.buy && flags?.buyFractionalShares == false) {
+      stderr.writeln(
+          'Refusing order: fractional buy shares are disabled for $ticker.');
+      exit(1);
+    }
+    if (side == OrderSide.sell && flags?.sellFractionalShares == false) {
+      stderr.writeln(
+          'Refusing order: fractional sell shares are disabled for $ticker.');
+      exit(1);
+    }
+  } else if (baseSize != null) {
+    if (side == OrderSide.buy && flags?.buyWholeShares == false) {
+      stderr.writeln(
+          'Refusing order: whole-share buy orders are disabled for $ticker.');
+      exit(1);
+    }
+    if (side == OrderSide.sell && flags?.sellWholeShares == false) {
+      stderr.writeln(
+          'Refusing order: whole-share sell orders are disabled for $ticker.');
+      exit(1);
+    }
+  }
+
+  // 3. Snap prices and sizes to exact multiples of the product's increments:
+  //    floor buy limits (never above the user's max), ceil sell limits (never
+  //    below the user's min), and floor share quantities.
+  final priceIncrement = product.priceIncrement ?? product.quoteIncrement;
+  final baseIncrement = product.baseIncrement;
 
   final Decimal? quantizedLimitPrice =
-      (limitPrice != null && priceScale != null)
-          ? limitPrice.round(scale: priceScale)
+      (limitPrice != null && priceIncrement != null)
+          ? _quantizeToIncrement(
+              limitPrice,
+              priceIncrement,
+              roundUp: side == OrderSide.sell,
+            )
           : limitPrice;
-  final Decimal? quantizedBaseSize = (baseSize != null && baseScale != null)
-      ? baseSize.floor(scale: baseScale)
+  final Decimal? quantizedBaseSize = (baseSize != null && baseIncrement != null)
+      ? _quantizeToIncrement(baseSize, baseIncrement, roundUp: false)
       : baseSize;
 
+  if (quantizedLimitPrice != null && quantizedLimitPrice <= Decimal.zero) {
+    stderr.writeln(
+        'Limit price $limitPrice rounds down to zero at price_increment '
+        '$priceIncrement.');
+    exit(64);
+  }
   if (quantizedBaseSize != null && quantizedBaseSize <= Decimal.zero) {
     stderr.writeln(
         'Share quantity $baseSize rounds down to zero at base_increment '
-        '${product.baseIncrement}.');
+        '$baseIncrement.');
     exit(64);
   }
 
@@ -257,7 +345,7 @@ void main(List<String> args) async {
     return;
   }
 
-  // 3. Submit the equity order.
+  // 4. Submit the equity order.
   final clientOrderId =
       'equity-${ticker.toLowerCase()}-${DateTime.now().millisecondsSinceEpoch}';
   final CreateOrderResult result = isLimit
@@ -283,7 +371,7 @@ void main(List<String> args) async {
   switch (result) {
     case OrderSuccess():
       print('\nOrder created: orderId=${result.orderId}');
-      // 4. Read the order back to confirm Coinbase stored the equity metadata.
+      // 5. Read the order back to confirm Coinbase stored the equity metadata.
       final placed =
           await getOrder(orderId: result.orderId, credential: credential);
       print('Placed order: $placed');
@@ -295,6 +383,105 @@ void main(List<String> args) async {
       stderr.writeln('\nOrder rejected: ${result.reason} - ${result.message}');
       exit(1);
   }
+}
+
+class _ParsedArgs {
+  final bool showHelp;
+  final bool place;
+  final String ticker;
+  final Map<String, String> values;
+
+  const _ParsedArgs({
+    required this.showHelp,
+    required this.place,
+    required this.ticker,
+    required this.values,
+  });
+}
+
+_ParsedArgs _parseArgs(List<String> args) {
+  if (args.contains('--help') || args.contains('-h')) {
+    return const _ParsedArgs(
+      showHelp: true,
+      place: false,
+      ticker: '',
+      values: {},
+    );
+  }
+
+  bool place = false;
+  final values = <String, String>{};
+  final positional = <String>[];
+
+  for (final arg in args) {
+    if (arg == '--place') {
+      place = true;
+      continue;
+    }
+
+    if (arg.startsWith('-')) {
+      if (!arg.startsWith('--')) {
+        _failUsage('Unknown option "$arg".');
+      }
+      final eqIndex = arg.indexOf('=');
+      if (eqIndex == -1) {
+        final name = arg.substring(2);
+        if (_knownValueFlags.contains(name)) {
+          _failUsage('Option "--$name" requires a value using "=" syntax: '
+              '--$name=<value>.');
+        }
+        _failUsage('Unknown option "$arg".');
+      }
+      final name = arg.substring(2, eqIndex);
+      final value = arg.substring(eqIndex + 1);
+      if (!_knownValueFlags.contains(name)) {
+        _failUsage('Unknown option "--$name".');
+      }
+      if (value.isEmpty) {
+        _failUsage('Option "--$name" requires a non-empty value.');
+      }
+      if (values.containsKey(name)) {
+        _failUsage('Option "--$name" was specified more than once.');
+      }
+      values[name] = value;
+      continue;
+    }
+
+    positional.add(arg);
+  }
+
+  if (positional.isEmpty) {
+    _failUsage('Missing required <ticker> argument.');
+  }
+  if (positional.length > 1) {
+    _failUsage(
+        'Unexpected extra positional argument(s): ${positional.skip(1).join(', ')}. '
+        'Pass options using --name=<value> syntax.');
+  }
+
+  return _ParsedArgs(
+    showHelp: false,
+    place: place,
+    ticker: positional.first.toUpperCase(),
+    values: values,
+  );
+}
+
+/// Snaps [value] to an exact multiple of [increment].
+///
+/// When [roundUp] is `false`, floors to the largest multiple <= [value].
+/// When [roundUp] is `true`, ceils to the smallest multiple >= [value].
+Decimal _quantizeToIncrement(
+  Decimal value,
+  Decimal increment, {
+  required bool roundUp,
+}) {
+  if (increment <= Decimal.zero) {
+    return value;
+  }
+  final ratio = value / increment;
+  final ticks = roundUp ? ratio.ceil() : ratio.floor();
+  return Decimal.fromBigInt(ticks) * increment;
 }
 
 /// Scans pages of EQUITY products until a product matching [ticker] is found,

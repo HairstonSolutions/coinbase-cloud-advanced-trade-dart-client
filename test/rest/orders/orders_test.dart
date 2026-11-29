@@ -1088,6 +1088,28 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test(
+        'createMarketOrder allows attachedOrderConfiguration when equityOrderMetadata is empty',
+        () async {
+      await createMarketOrder(
+        clientOrderId: 'client-spot-empty-equity-meta',
+        productId: 'ETH-USDC',
+        side: OrderSide.buy,
+        quoteSize: Decimal.parse('100'),
+        attachedOrderConfiguration: OrderConfiguration.triggerBracketGTC(
+          limitPrice: Decimal.parse('1600'),
+          stopTriggerPrice: Decimal.parse('1300'),
+        ),
+        equityOrderMetadata: const EquityOrderMetadata(),
+        credential: constants.credentials,
+        client: mockClient,
+      );
+
+      final body = capturedRequestBody();
+      expect(body.containsKey('equity_order_metadata'), isFalse);
+      expect(body['attached_order_configuration'], isNotNull);
+    });
   });
 
   group('Test Create Orders to Coinbase AT API Endpoints',
@@ -1457,19 +1479,26 @@ void main() {
 
     test('Create an equity limit order (integration)', skip: constants.skipDT,
         () async {
-      final Page<Product> page = await getProductsPageAuthorized(
-        productType: ProductType.equity,
-        limit: 1,
+      // Fixed canonical product ID for AAPL, whose trading price is far above
+      // the $1.00 limit used here so the order stays resting until cancelled.
+      const aaplProductId =
+          'ec78ee42e2d0c969366fc2540fd2f49f0e8d2b8a8ad258417a814287eb8a2994';
+      final product = await getProductAuthorized(
+        productId: aaplProductId,
         credential: constants.credentials,
       );
-      expect(page.items, isNotEmpty);
+      expect(product, isNotNull);
+      expect(ProductType.fromCB(product!.productType), ProductType.equity);
+      expect(product.equityProductDetails?.ticker, 'AAPL');
+      if (product.price != null) {
+        expect(product.price!, greaterThan(Decimal.parse('10.00')));
+      }
 
-      final product = page.items.first;
       final clientOrderId =
           'equity-test-${DateTime.now().millisecondsSinceEpoch}';
       final result = await createLimitOrder(
         clientOrderId: clientOrderId,
-        productId: product.productId!,
+        productId: aaplProductId,
         side: OrderSide.buy,
         baseSize: Decimal.one,
         limitPrice: Decimal.parse('1.00'),
@@ -1480,9 +1509,19 @@ void main() {
         credential: constants.credentials,
       );
 
+      if (result is OrderSuccess) {
+        addTearDown(() async {
+          await cancelOrders(
+            orderIds: [result.orderId],
+            credential: constants.credentials,
+          );
+        });
+      }
+
       logger.info('Create Equity Limit Order Response: $result');
 
-      expect(result, isA<CreateOrderResult>());
+      expect(result, isA<OrderSuccess>());
+      expect((result as OrderSuccess).orderId, isNotEmpty);
     });
     test('Create order rejected - Duplicate Client Order ID', () async {
       final String mockResponse = await getJsonFromFile(

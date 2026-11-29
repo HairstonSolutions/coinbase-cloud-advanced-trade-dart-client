@@ -591,7 +591,10 @@ Future<CreateOrderResult> _createOrder({
   Client? client,
   CoinbaseHttpOptions? options,
 }) async {
-  if (attachedOrderConfiguration != null && equityOrderMetadata != null) {
+  final equityMetadataMap = equityOrderMetadata?.toCBJson();
+  if (attachedOrderConfiguration != null &&
+      equityMetadataMap != null &&
+      equityMetadataMap.isNotEmpty) {
     throw ArgumentError(
       'Attached orders are not supported for equities.',
     );
@@ -630,11 +633,8 @@ Future<CreateOrderResult> _createOrder({
     body['attached_order_configuration'] = attachedMap;
   }
 
-  if (equityOrderMetadata != null) {
-    final equityMetadataMap = equityOrderMetadata.toCBJson();
-    if (equityMetadataMap.isNotEmpty) {
-      body['equity_order_metadata'] = equityMetadataMap;
-    }
+  if (equityMetadataMap != null && equityMetadataMap.isNotEmpty) {
+    body['equity_order_metadata'] = equityMetadataMap;
   }
 
   http.Response response = await postAuthorized(
