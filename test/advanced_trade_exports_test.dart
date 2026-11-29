@@ -41,5 +41,31 @@ void main() {
           ProductsSortOrder.listTimeDescending);
       expect(ProductType.fromCB('FUTURE_GROUP'), ProductType.futureGroup);
     });
+
+    test(
+        'equity product models and enums are usable from the public entrypoint',
+        () {
+      expect(EquityProductSubtype.fromCB('EQUITY_PRODUCT_SUBTYPE_ETF'),
+          EquityProductSubtype.etf);
+      expect(EquityTradingSession.fromCB('EQUITY_TRADING_SESSION_NORMAL'),
+          EquityTradingSession.normal);
+      expect(EquityTradeDateType.fromCB('TRADE_DATE_TYPE_REGULAR'),
+          EquityTradeDateType.regular);
+
+      final details = EquityProductDetails(
+        equitySubtype: EquityProductSubtype.commonStock,
+        tradingDayInfo: EquityTradingDayInfo(
+          tradeDateType: EquityTradeDateType.regular,
+          tradingSessions: [
+            EquityTradingSessionWindow(
+              sessionType: EquityTradingSession.normal,
+            ),
+          ],
+        ),
+        recentTradingDays: TradingDayData(tradingDays: []),
+        equityTradingFlags: EquityTradingFlags(tradable: true),
+      );
+      expect(details.equityTradingFlags?.tradable, isTrue);
+    });
   });
 }

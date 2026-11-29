@@ -219,6 +219,21 @@ void main() {
           page.items.map((p) => p.productId).toSet(), {'BTC-USD', 'ETH-USD'});
     });
 
+    test('Get Products Page filtered by EQUITY', () async {
+      final Page<Product> page =
+          await getProductsPage(productType: ProductType.equity, limit: 1);
+
+      logger.info('Equity Products Page: $page');
+      for (final product in page.items) {
+        logger.info('Equity Product Details: ${product.equityProductDetails}');
+      }
+
+      expect(page.items, isNotEmpty);
+      expect(page.items.first.productType, 'EQUITY');
+      expect(page.items.first.equityProductDetails, isNotNull);
+      expect(page.items.first.equityProductDetails!.ticker, isNotNull);
+    });
+
     test('Get Market Trades', () async {
       Ticker? ticker = await getMarketTrades(productId: 'BTC-USD', limit: 1);
 
