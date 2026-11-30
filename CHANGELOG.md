@@ -1,5 +1,7 @@
 # latest
 
+# 0.11.0
+
 - Update dependencies (`crypto`, `decimal`, `http`) and dev dependencies (`build_runner`, `mockito`, `test`, and `lints` in `example/`) to their latest compatible versions
 - Equity (stock) order metadata and example ([#134](https://github.com/HairstonSolutions/coinbase-cloud-advanced-trade-dart-client/issues/134))
   - Add `EquityOrderMetadata` and `DisplayedOrderConfig`, and optional `equityOrderMetadata` on `createMarketOrder`, `createLimitOrder`, and `previewOrder`
